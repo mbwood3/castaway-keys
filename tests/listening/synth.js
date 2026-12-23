@@ -149,9 +149,13 @@ window.CKSynth = (() => {
   function render(notes, voice, sr, seed, opt = {}){
     const end = Math.max(1, ...notes.map(n => n.t + n.d)) + 0.6, out = new Float32Array(Math.round((opt.dur || end) * sr)), R = rng(seed);
     for (const n of notes) addNote(out, sr, n, n.voice || voice, R, opt.cents);
-    let z = room(out, sr, seed + 1, 1);
-    if (opt.noise){ const nz = room(opt.noise, sr, seed + 2, 1.6); for (let i = 0; i < z.length; i++) z[i] += (nz[i] || 0) * opt.noiseGain; }
-    return hiss(z, sr, seed + 3, 0.0004);
+    const r = opt.rough ? rng(seed * 7 + 3) : null, wet = r ? 0.4 + r() * 1.8 : 1, vol = r ? Math.pow(10, (r() * 26 - 20) / 20) : 1, tilt = r ? r() * 0.6 : 0;
+    let z = room(out, sr, seed + 1, wet);
+    if (r){ let lp = 0; for (let i = 0; i < z.length; i++){ lp += 0.2 * (z[i] - lp); z[i] = (z[i] * (1 - tilt) + lp * tilt) * vol; } }
+    if (opt.noise){ const nz = room(opt.noise, sr, seed + 2, 1.6); for (let i = 0; i < z.length; i++) z[i] += (nz[i] || 0) * opt.noiseGain * vol; }
+    hiss(z, sr, seed + 3, r ? 0.0001 + 0.001 * r() * r() : 0.0004);
+    if (r && r() < 0.5){ let g = 1, e = 0; for (let i = 0; i < z.length; i++){ const a = Math.abs(z[i]); e = a > e ? e + (a - e) * 0.002 : e * 0.99998; const want = Math.min(8, 0.3 / (e + 0.01)); g += (want - g) * (want < g ? 0.0008 : 0.00001); z[i] = Math.max(-1, Math.min(1, z[i] * g)); } }   // the phone's own auto gain
+    return z;
   }
     // real recorded words from many people, strung together with short gaps
   const words = [];

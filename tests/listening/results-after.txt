@@ -1,0 +1,11 @@
+index.html  seeds 7,21,99  (18.3 min of audio each, detector uses 1.18% of real time here)
+Every key, played softly              98.5   heard 97.3%  exact key 97.3%  extra 0/183  delay 58/100 ms  timing 5±2 ms  {"tine":97.5,"fm":98.3,"grand":100}
+Every key, played loudly              99.7   heard 99.6%  exact key 99.6%  extra 0/183  delay 58/100 ms  timing 5±2 ms  {"tine":100,"fm":99.2,"grand":100}
+Fast repeated notes                   99.5   heard 99.1%  exact key 98.9%  extra 1/576  delay 58/99 ms  timing 5±3 ms  {"tine":100,"fm":100,"grand":99.2}
+Quick runs                            97.7   heard 96.8%  exact key 96.5%  extra 10/828  delay 58/61 ms  timing 5±2 ms  {"tine":97.3,"fm":98.2,"grand":97.6}
+Held notes ringing under new ones     93.7   heard 90.2%  exact key 88.5%  extra 7/276  delay 59/62 ms  timing 7±3 ms  {"tine":93.9,"fm":97.2,"grand":92.4}
+Playing with talking or TV on         95.4   heard 94.3%  exact key 94.3%  extra 5/152  delay 60/62 ms  timing 7±3 ms  {"tine":94.6,"fm":98.7,"grand":94.9}
+Talking or TV, nobody playing         59.9   15.5 false notes a minute
+Right octave                          97.8   heard 96.3%  exact key 96.3%  extra 1/519  delay 59/100 ms  timing 7±3 ms  {"tine":98,"fm":93.9,"grand":100}
+Melody while the left hand plays too  98.3   heard 98.9%  exact key 93.6%  extra 3/120  delay 59/62 ms  timing 7±3 ms  {"tine":100,"fm":100,"grand":97.5}
+Toy piano                             96.0   heard 93.6%  exact key 93.6%  extra 1/52  delay 57/59 ms  timing 5±2 ms  {"toy":92.3}

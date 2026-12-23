@@ -464,13 +464,43 @@ function sfxIgnite(){
 const sfxFizz = () => sfxNoise(0.6, 4000, 700, 0.3, 1.2);
 const sfxTorch = () => sfxNoise(0.25, 500, 1800, 0.18, 1);
 
-/* =====================================================================
-   MIC + PITCH DETECTION (YIN)
+/* <listening> =========================================================
+   MIC + NOTE DETECTION
+   1. Watch the sound in about 20 bands, from bass to treble. A key press makes many bands jump at once,
+      even when older notes are still ringing or someone is talking.
+   2. Compare the moment after the jump with the moment before it. What is left is the new note alone.
+   3. Find the key whose overtones explain that leftover best, and check that it behaves like a struck
+      string (sharp start, steady pitch, fading) and not like a voice.
+   tests/listening checks all of this with synthesized keyboards. Run it before and after any change here.
    ===================================================================== */
+function makeFFT(n){
+  const rev = new Uint32Array(n), cs = new Float32Array(n / 2), sn = new Float32Array(n / 2), bits = Math.log2(n);
+  for (let i = 0; i < n; i++){ let r = 0; for (let b = 0; b < bits; b++) if (i & 1 << b) r |= 1 << (bits - 1 - b); rev[i] = r; }
+  for (let i = 0; i < n / 2; i++){ cs[i] = Math.cos(2 * Math.PI * i / n); sn[i] = Math.sin(2 * Math.PI * i / n); }
+  const re = new Float32Array(n), im = new Float32Array(n);
+  return {n, re, im, run(){
+    for (let i = 0; i < n; i++){ const j = rev[i]; if (j > i){ const a = re[i]; re[i] = re[j]; re[j] = a; const b = im[i]; im[i] = im[j]; im[j] = b; } }
+    for (let len = 2; len <= n; len <<= 1){
+      const h = len >> 1, st = n / len;
+      for (let i = 0; i < n; i += len) for (let k = 0, w = 0; k < h; k++, w += st){
+        const p = i + k, q = p + h, c = cs[w], s = -sn[w], xr = re[q] * c - im[q] * s, xi = re[q] * s + im[q] * c;
+        re[q] = re[p] - xr; im[q] = im[p] - xi; re[p] += xr; im[p] += xi;
+      }
+    }
+  }};
+}
 const Mic = {
-  on:false, stream:null, an:null, buf:null, sr:48000, d:null, c:null,
-  level:0, rms:0, gate:0.015, hist:[], lastOnset:0, pending:null, cand:null, frame:0,
-  lastMidi:null, ignoreUntil:0, heard:null, heardAt:0, onNote:null,
+  on:false, stream:null, sr:48000, level:0, rms:0, gate:0.0015, floor:0, mins:[], ignoreUntil:0,
+  lastMidi:null, heard:null, heardAt:0, onNote:null, lastT:0,
+  T0:0.22, TM:1.5, SURE:0.32, ALSO:0.35, expect:null, chatter:0, chatT:0, onFaint:null,
+  LO:33, HI:98,                                   // keys it will report: A1 up to D7
+  // filters between the microphone and the detector
+  chain(ctx, src){
+    const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 75; hp.Q.value = 0.7;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 6500; lp.Q.value = 0.7;
+    const g = ctx.createGain(); g.gain.value = 4;
+    src.connect(hp); hp.connect(lp); lp.connect(g); return g;
+  },
   async start(){
     if (this.on) return true;
     if (!window.isSecureContext) throw new Error('insecure');
@@ -480,20 +510,12 @@ const Mic = {
     // Boost (auto gain) lets the phone raise quiet, far-away sound; echo cancel / noise suppression stay off because they eat music.
     this.stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:cfg.boost !== false}});
     ensureAudio();
-    const src = ac.createMediaStreamSource(this.stream);
-    // band-pass to the piano's range so room rumble and hiss don't drown out distant notes
-    const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 180; hp.Q.value = 0.7;
-    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600; lp.Q.value = 0.7;
-    this.pre = ac.createGain(); this.pre.gain.value = 4;
-    this.an = ac.createAnalyser(); this.an.fftSize = 2048; this.an.smoothingTimeConstant = 0;
-    src.connect(hp); hp.connect(lp); lp.connect(this.pre); this.pre.connect(this.an);
-    this.sr = ac.sampleRate; this.buf = new Float32Array(2048);
-    const tauMax = Math.min(Math.floor(this.sr / 70), 2048 - this.W - 2);
-    this.d = new Float32Array(tauMax + 2); this.c = new Float32Array(tauMax + 2);
-    this.floor = 0; this.hist = []; this.mins = []; this.blk = null; this.pending = null; this.cand = null;
-    this.ring = new Float32Array(8192); this.ringN = 0; this.hop = 0; this.lastSus = 0; this.lastT = 0;
+    this.src = ac.createMediaStreamSource(this.stream);
+    this.pre = this.chain(ac, this.src);
+    this.reset(ac.sampleRate);
+    this.mute = ac.createGain(); this.mute.gain.value = 0; this.mute.connect(ac.destination);
     // Listen on the audio thread: every sample reaches the detector even when the fire graphics slow the screen down.
-    this.useWorklet = false;
+    this.node = null;
     try {
       if (ac.audioWorklet && window.AudioWorkletNode){
         if (!Mic.wl){
@@ -505,47 +527,54 @@ const Mic = {
           Mic.wl = true;
         }
         this.node = new AudioWorkletNode(ac, 'ck-tap', {numberOfInputs:1, numberOfOutputs:1, outputChannelCount:[1]});
-        this.mute = ac.createGain(); this.mute.gain.value = 0;
-        this.pre.connect(this.node); this.node.connect(this.mute); this.mute.connect(ac.destination);
         this.node.port.onmessage = e => this.feed(e.data.b, e.data.t);
-        this.useWorklet = true;
       }
-    } catch(e){ this.useWorklet = false; }
+    } catch(e){ this.node = null; }
+    if (!this.node){                              // older browsers
+      this.node = ac.createScriptProcessor(512, 1, 1);
+      this.node.onaudioprocess = e => { const b = e.inputBuffer.getChannelData(0); this.feed(b, ac.currentTime + (b.length - 1) / ac.sampleRate); };
+    }
+    this.pre.connect(this.node); this.node.connect(this.mute);
     this.on = true;
     return true;
   },
   async restart(){ this.stop(); return this.start(); },
   stop(){
     try { this.stream && this.stream.getTracks().forEach(t => t.stop()); } catch(e){}
-    try { if (this.node){ this.node.port.onmessage = null; this.node.disconnect(); } } catch(e){}
-    this.on = false; this.stream = null; this.an = null; this.node = null;
+    try { if (this.node){ if (this.node.port) this.node.port.onmessage = null; this.node.onaudioprocess = null; this.node.disconnect(); } this.src && this.src.disconnect(); this.pre && this.pre.disconnect(); } catch(e){}
+    this.on = false; this.stream = null; this.node = null;
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch(e){}
   },
-  W: 800,
-  // YIN pitch detection on the NEWEST audio in the buffer (older versions read slightly stale audio,
-  // which could still contain the previous note when you play notes back to back)
-  yin(){
-    const buf = this.buf, sr = this.sr, W = this.W, d = this.d, c = this.c;
-    const tauMax = d.length - 2, tauMin = Math.max(2, Math.floor(sr / 2200)), o = buf.length - W - tauMax - 1;
-    for (let tau = 1; tau <= tauMax; tau++){
-      let s = 0;
-      for (let j = 0; j < W; j++){ const v = buf[o + j] - buf[o + j + tau]; s += v * v; }
-      d[tau] = s;
-    }
-    let run = 0; c[0] = 1;
-    for (let tau = 1; tau <= tauMax; tau++){ run += d[tau]; c[tau] = run > 0 ? d[tau] * tau / run : 1; }
-    let tau = -1;
-    for (let t = tauMin; t < tauMax; t++){
-      if (c[t] < 0.22){ while (t + 1 < tauMax && c[t + 1] < c[t]) t++; tau = t; break; }
-    }
-    if (tau < 0) return null;
-    const x0 = c[tau - 1], x1 = c[tau], x2 = c[tau + 1], den = 2 * (2 * x1 - x2 - x0);
-    const bt = Math.abs(den) > 1e-9 ? tau + (x2 - x0) / den : tau;
-    return {f: sr / bt, conf: 1 - x1};
+
+  reset(sr){
+    this.sr = sr;
+    const p2 = v => 1 << Math.round(Math.log2(v));
+    const NS = this.NS = p2(sr * 0.0107), H = this.H = NS / 2;
+    this.fs = makeFFT(NS); this.ws = Float32Array.from({length:NS}, (_, i) => 0.5 - 0.5 * Math.cos(2 * Math.PI * (i + 0.5) / NS));
+    this.ks = 2 / (NS * this.ws.reduce((a, w) => a + w * w, 0));
+    // band edges in FFT bins, evenly spread by ear
+    const top = Math.min(6500, sr * 0.45), E = [1];
+    for (let f = 110; f < top; f *= 1.24){ const b = Math.round(f * NS / sr); if (b > E[E.length - 1]) E.push(b); }
+    this.edges = E; const nb = this.nb = E.length - 1;
+    this.L = [0, 1, 2, 3].map(() => new Float32Array(nb)); this.bf = new Float32Array(nb).fill(1e-9); this.bmin = []; this.bcur = new Float32Array(nb).fill(1e9);
+    this.fluxH = new Float32Array(48); this.fluxN = 0; this.f1 = 0; this.f2 = 0;
+    this.fl = makeFFT(1 << Math.ceil(Math.log2(sr * 0.165))); this.bin = sr / this.fl.n;
+    const half = this.fl.n / 2; this.A = new Float32Array(half); this.B = new Float32Array(half); this.Y = new Float32Array(half);
+    this.ring = new Float32Array(1 << 16); this.N = 0; this.hop = 0;
+    this.floor = 0; this.mins = []; this.blk = null; this.pend = null; this.lastOn = -1e9; this.lastT = 0; this.recent = [];
+    this.level = 0; this.rms = 0; this.chatter = 0; this.chatT = 0;
   },
   emit(m, t0, conf){
     this.lastMidi = m; this.heard = m; this.heardAt = performance.now();
-    if (this.onNote) this.onNote(m, t0, conf == null ? 0.9 : conf);
+    this.recent.push({m, t:t0}); if (this.recent.length > 12) this.recent.shift();
+    if (this.onNote) this.onNote(m, t0, conf);
+  },
+  // sure enough to act on? while people are talking, ask for more certainty
+  report(m, t0, p){
+    this.chatter = this.chatter * Math.exp(-(t0 - this.chatT) / 1500) + (p < 0.35 ? 1 : 0); this.chatT = t0;
+    const need = this.SURE + 0.08 * Math.min(3, Math.max(0, this.chatter - 1));
+    if (p >= need) this.emit(m, t0, p);
+    else if (p >= 0.08 && this.onFaint) this.onFaint(m, t0, p);      // maybe a note: only counts if it is the one you were meant to play
   },
   // audio-thread path: 512-sample chunks arrive with their audio-clock time
   feed(b, tEnd){
@@ -553,34 +582,25 @@ const Mic = {
     let off = null;
     try { const ts = ac.getOutputTimestamp && ac.getOutputTimestamp(); if (ts && ts.performanceTime) off = ts.performanceTime - ts.contextTime * 1000; } catch(e){}
     if (off == null) off = performance.now() - ac.currentTime * 1000;
-    const R = this.ring, L = R.length, sr = this.sr, t0 = tEnd - (b.length - 1) / sr;
+    const R = this.ring, M = R.length - 1, sr = this.sr, t0 = tEnd - (b.length - 1) / sr;
     for (let i = 0; i < b.length; i++){
-      R[this.ringN % L] = b[i]; this.ringN++;
-      if (++this.hop >= 256 && this.ringN >= 2048){
-        this.hop = 0;
-        const N = this.ringN;
-        for (let k = 0; k < 2048; k++) this.buf[k] = R[(N - 2048 + k) % L];
-        this.analyze((t0 + i / sr) * 1000 + off, 1024);
-      }
+      R[this.N++ & M] = b[i];
+      if (++this.hop >= this.H){ this.hop = 0; if (this.N >= this.NS) this.step((t0 + i / sr) * 1000 + off); }
     }
   },
-  // fallback path for browsers without AudioWorklet
-  tick(now){
-    if (!this.on || !this.an || this.useWorklet) return;
-    this.an.getFloatTimeDomainData(this.buf);
-    this.analyze(now, 2048);
-  },
-  analyze(now, rmsLen){
-    const b = this.buf;
+  step(now){
+    const R = this.ring, M = R.length - 1, NS = this.NS, f = this.fs, nb = this.nb, E = this.edges;
     let s = 0;
-    for (let i = b.length - rmsLen; i < b.length; i++) s += b[i] * b[i];
-    const rms = Math.sqrt(s / rmsLen);
-    const dtMs = this.lastT ? clamp(now - this.lastT, 1, 100) : 16; this.lastT = now;
-    this.rms = rms; this.level = Math.max(rms, this.level * Math.pow(0.88, dtMs / 16));
-    // Background level = the quietest 100 ms stretch in the last 3 seconds (doesn't creep up while you keep playing)
+    for (let i = 0, j = this.N - NS; i < NS; i++, j++){ const v = R[j & M]; s += v * v; f.re[i] = v * this.ws[i]; f.im[i] = 0; }
+    const rms = Math.sqrt(s / NS), dt = this.lastT ? clamp(now - this.lastT, 1, 100) : 5; this.lastT = now;
+    this.rms = rms; this.level = Math.max(rms, this.level * Math.pow(0.88, dt / 16));
+    f.run();
+    // new block every 100 ms: background level = the quietest moment in the last 3 seconds, overall and per band
+    const cur = this.L.pop(); this.L.unshift(cur);
     if (!this.blk || now - this.blk.t0 > 100){
-      if (this.blk){ this.mins.push(this.blk.min); if (this.mins.length > 30) this.mins.shift(); }
-      this.blk = {t0:now, min:rms};
+      if (this.blk){ this.mins.push(this.blk.min); this.bmin.push(this.bcur); if (this.mins.length > 30) this.mins.shift(); if (this.bmin.length > 30) this.bmin.shift(); }
+      this.blk = {t0:now, min:rms}; this.bcur = new Float32Array(nb).fill(1e9);
+      if (this.bmin.length) for (let b = 0; b < nb; b++){ let m = 1e9; for (const q of this.bmin) if (q[b] < m) m = q[b]; this.bf[b] = m; }
     } else if (rms < this.blk.min) this.blk.min = rms;
     this.floor = Math.max(0.0002, this.mins.length ? Math.min(this.blk.min, Math.min.apply(null, this.mins)) : rms);
     // gate sits just above the background; higher sensitivity = closer to it
@@ -589,49 +609,176 @@ const Mic = {
     // and never asks for more than a small slice of how loud your piano was during tuning
     if (cfg.notePeak) gate = Math.min(gate, Math.max(cfg.notePeak * lerp(0.15, 0.04, sens), this.floor * 1.3));
     this.gate = gate;
-    const quiet = now < this.ignoreUntil;
-    // Attack detection. After a note starts we wait for it to peak and begin fading ("armed"),
-    // then a new note = a jump of 25% above the lowest point since. One key press = one note.
-    if (this.armed === undefined){ this.armed = true; this.valley = rms; this.peak = 0; }
-    if (!this.armed){
-      if (rms > this.peak) this.peak = rms;
-      if (rms < this.peak * 0.82 || rms < gate || now - this.lastOnset > 400){ this.armed = true; this.valley = rms; }
-    } else if (rms < this.valley) this.valley = rms;
-    if (!quiet && !this.pending && this.armed && rms > gate && rms > this.valley * 1.25 + this.floor * 0.25 && now - this.lastOnset > 70){
-      this.pending = {t0:now, f:[], c:[]}; this.lastOnset = now; this.cand = null;
-      this.armed = false; this.peak = rms;
+    // how much louder did each band get? (compared with 10 to 16 ms ago)
+    const ref0 = gate * gate * 0.02, L2 = this.L[2], L3 = this.L[3]; let flux = 0;
+    for (let b = 0; b < nb; b++){
+      let e = 0; for (let k = E[b]; k < E[b + 1]; k++) e += f.re[k] * f.re[k] + f.im[k] * f.im[k];
+      e *= this.ks; if (e < this.bcur[b]) this.bcur[b] = e;
+      const l = Math.log(1 + e / Math.max(ref0, this.bf[b] * 5)); cur[b] = l;
+      const d = l - Math.max(L2[b], L3[b]); if (d > 0) flux += d;
     }
-    if (this.pending){
-      const p = this.pending, age = now - p.t0;
-      // wait ~30 ms so the analysis window is mostly the new note, then take up to 3 readings
-      if (age >= 30 && (!p.last || now - p.last >= 9)){
-        p.last = now;
-        const r = this.yin();
-        if (r && r.conf > 0.68 && r.f > 70 && r.f < 2200){ p.f.push(r.f); p.c.push(r.conf); }
+    flux /= nb;
+    const fh = this.fluxH, m = Float32Array.from(fh).sort()[fh.length >> 1];
+    fh[this.fluxN++ % fh.length] = Math.min(flux, 0.6);
+    const thr = lerp(0.5, this.T0, sens) + m * this.TM;
+    if (now >= this.ignoreUntil && this.fluxN > 8 && this.f1 > thr && this.f1 >= flux && this.f1 > this.f2 && this.level > gate && (now - this.lastOn > 48 || (this.pend && this.f1 > this.pend.flux * 1.6 && now - this.lastOn > 12))){
+      if (this.pend && now - this.lastOn > 48) this.look(now, true);     // a much bigger jump right after a small one replaces it
+      this.lastOn = now;
+      this.pend = {n0:this.N - this.H - (NS >> 1), t0:now - this.H / this.sr * 1000 - 4, flux:this.f1};
+    }
+    this.f2 = this.f1; this.f1 = flux;
+    if (this.pend) this.look(now, false);
+  },
+  // spectrum of a stretch of sound (Hann window), written into out
+  spec(from, len, out){
+    const R = this.ring, M = R.length - 1, f = this.fl; f.re.fill(0); f.im.fill(0);
+    for (let i = 0; i < len; i++) f.re[i] = R[(from + i) & M] * (0.5 - 0.5 * Math.cos(2 * Math.PI * (i + 0.5) / len));
+    f.run(); const g = 4 / len; for (let k = 0; k < out.length; k++) out[k] = Math.sqrt(f.re[k] * f.re[k] + f.im[k] * f.im[k]) * g;
+  },
+  look(now, rush){
+    const p = this.pend, sr = this.sr, have = (this.N - p.n0) / sr;
+    const want = p.long ? 0.092 : 0.052;
+    if (!rush && have < want) return;
+    if (have < 0.03){ this.pend = null; return; }
+    const r = this.pick(p.n0, Math.min(have, want) - 0.002);
+    if (!r){ this.pend = null; return; }
+    if (!rush && !p.long && r.m < 51){ p.long = true; return; }        // deep notes need a longer look
+    this.pend = null;
+    const last = this.recent[this.recent.length - 1];
+    // the same key again while it still rings can leave only its overtones behind. If the last key explains what's left nearly as well, it was that key
+    if (last && p.t0 - last.t < 900 && r.fresh < 0.35){
+      const lm = Math.round(last.m - r.off);
+      if (lm !== r.m && lm >= this.LO && lm <= this.HI && this.S[lm] > 0.6 * r.s && this.also(r, lm) > 0.1) r.m = lm;
+    }
+    const q = this.traits(p.n0, Math.min(have, 0.052), r);
+    const p1 = this.judge(q, r, p.flux);
+    if (this.dbg) this.dbg({...r, ...q, p:p1, t0:p.t0, flux:p.flux});
+    // two hands: was the other note the song is waiting for struck at the same moment?
+    if (this.expect && this.expect.length && p1 >= 0.08) for (const m of this.expect){
+      if (Math.abs(m - r.m) < 1) continue;
+      const v = this.also(r, m);
+      if (v > this.ALSO && this.onFaint) this.onFaint(m + (cfg.tuned ? cfg.offset : 0), p.t0, Math.min(p1, 0.39), true);
+    }
+    this.report(r.m + r.off, p.t0, p1);
+  },
+  // small learned judge: 12 traits in, chance that a key was really struck out (weights from tests/listening/train.py)
+  JUDGE:{mean:[1.45, 1.9, 0.146, 0.173, 2.19, 0.75, 1.28, -1.03, 0.482, 0.904, 1.01, -3.74],
+    sd:[1.81, 1.4, 0.204, 0.225, 2.26, 0.198, 1.03, 1.28, 0.802, 1.14, 1.38, 0.622],
+    w:[[-0.79, -0.814, -0.383, -0.211, -0.0219, -0.0653, -0.117, -0.251, 0.241, -0.303, -0.17, -0.233],
+      [0.362, 0.0947, -0.00392, 0.102, -0.0444, -0.125, -0.376, 1.06, -0.0568, 0.212, -0.104, -0.711],
+      [-0.191, 0.0535, 0.397, -0.0146, 0.33, -0.0232, -0.442, -0.116, -0.0662, 0.25, 0.0257, -1.08],
+      [0.0332, -0.0388, -0.00307, -0.0568, 0.713, 0.411, 0.694, 0.272, -0.118, -0.127, -0.00194, 0.573],
+      [0.217, -0.0298, 0.0408, -0.0725, -0.129, -0.102, 1.03, 1.16, 0.104, -0.0226, -0.0135, 0.0448],
+      [-0.258, -0.124, -0.229, -0.428, -0.0118, 0.29, 0.118, -0.324, 0.839, 0.113, 0.155, 0.0107],
+      [-0.62, -0.0676, -0.14, -0.0292, -0.279, 0.000408, -0.0674, 0.659, 0.0734, -0.141, -0.941, 0.311],
+      [-0.457, 0.289, 0.175, 0.0798, -0.118, -0.134, 1.0, -0.129, 0.00223, -0.0861, 1.31, 0.265],
+      [0.362, -0.275, 0.102, 0.198, 0.114, 0.172, 0.364, -0.477, -0.613, 0.326, -0.0662, -0.283],
+      [0.0479, -0.165, -0.0422, -0.304, -0.000405, 0.325, 0.24, -0.319, -0.436, -0.196, -0.0153, 0.667],
+      [-0.481, -0.53, -0.0661, -0.511, -0.3, -0.058, 0.149, 0.515, 0.172, -0.0945, -0.397, -0.158],
+      [-0.291, 0.168, 0.0957, -0.175, 0.147, 0.0412, -1.41, 0.243, 0.337, -0.071, 0.294, -0.8],
+      [0.21, 0.142, 0.0803, 0.118, 0.184, 0.231, -0.26, 0.012, 1.18, -0.00393, -0.265, -0.0979],
+      [-0.14, -0.216, 0.54, 0.179, 0.00349, -0.306, -0.983, -0.19, 0.132, -0.148, -0.765, -0.348]],
+    b:[-0.397, -1.05, -1.7, 1.52, -0.00531, -1.06, -1.63, 1.47, -0.138, -0.972, -1.23, 0.957, 0.376, 0.25], out:[1.06, -1.4, -1.64, 1.58, -1.55, 1.62, 1.74, 1.91, -1.54, -1.41, 1.62, 1.48, 1.39, 1.32], bias:-1.67},
+  judge(q, r, flux){
+    const J = this.JUDGE, l = (v, a, b) => Math.log(clamp(v, a, b));
+    const x = [Math.min(Math.abs(q.dev), 60) / 10, l(Math.abs(q.drift), 1, 200), Math.abs(l(q.grow, .2, 5)), Math.abs(l(q.grow1, .2, 5)), Math.min(q.rise, 9), q.fade, l(q.jump, .5, 20), l(r.fresh, .01, 1), l(flux, .2, 5), l(q.drmin, 1, 200), Math.min(q.spread, 60) / 10, l(q.share, .003, .1)];
+    r.x = x; let o = J.bias;
+    for (let i = 0; i < J.w.length; i++){ let s = J.b[i]; for (let k = 0; k < 12; k++) s += J.w[i][k] * (x[k] - J.mean[k]) / J.sd[k]; o += J.out[i] * Math.tanh(s); }
+    return 1 / (1 + Math.exp(-o));
+  },
+  // does it behave like a struck key? follow its strongest overtones through the first 50 ms
+  traits(n0, sec, r){
+    const R = this.ring, M = R.length - 1, sr = this.sr, Y = this.Y, bin = this.bin, f0 = 440 * Math.pow(2, (r.m + r.off - 69) / 12);
+    const hs = [];
+    for (let h = 1; h <= 10; h++){ const f = f0 * h * (1 + 0.0002 * h * h), k = Math.round(f / bin); if (f > 4500) break; let v = 0, bk = k; for (let i = k - 3; i <= k + 3; i++) if (Y[i] > v){ v = Y[i]; bk = i; } hs.push({h, f:bk * bin, v}); }
+    hs.sort((a, b) => b.v - a.v); hs.length = Math.min(5, hs.length);
+    const st = n0 + Math.round(0.002 * sr), tot = Math.round((sec - 0.002) * sr), hop = Math.round(tot * 0.25), len = tot - 2 * hop;
+    let w = 0, e1 = 0, e2 = 0, e3 = 0; const D = [];
+    for (const p of hs){
+      const om = 2 * Math.PI * p.f / sr, z = [];
+      for (let q = 0; q < 3; q++){
+        let a = 0, b = 0; const c0 = Math.cos(om), s0 = Math.sin(om); let c = 1, s = 0;
+        for (let i = 0; i < len; i++){ const x = R[(st + q * hop + i) & M] * (0.5 - 0.5 * Math.cos(2 * Math.PI * (i + 0.5) / len)); a += x * c; b -= x * s; const c2 = c * c0 - s * s0; s = s * c0 + c * s0; c = c2; }
+        z.push([a, b]);
       }
-      if (p.f.length >= 3 || (p.f.length >= 2 && age > 80) || (p.f.length === 1 && p.c[0] > 0.85 && age > 110) || age > 180){
-        if (p.f.length){
-          const idx = p.f.map((f, i) => i).sort((a, c) => p.f[a] - p.f[c])[Math.floor(p.f.length / 2)];
-          this.emit(69 + 12 * Math.log2(p.f[idx] / 440), p.t0, Math.max.apply(null, p.c));
+      const adv = om * hop;
+      // z is measured from each window's own start, so the expected phase advance is om*hop
+      const wrap = d => d - 2 * Math.PI * Math.round(d / (2 * Math.PI)), ph = v => Math.atan2(v[1], v[0]);
+      const g1 = p.f + wrap(ph(z[1]) - ph(z[0]) - adv) / (2 * Math.PI) * sr / hop, g2 = p.f + wrap(ph(z[2]) - ph(z[1]) - adv) / (2 * Math.PI) * sr / hop;
+      const m1 = Math.hypot(...z[0]), m2 = Math.hypot(...z[1]), m3 = Math.hypot(...z[2]), ww = m1 + m2 + m3;
+      const mid = (g1 + g2) / 2; if (!(mid > 0)) continue;
+      D.push({ww, dev:1200 * Math.log2(mid / (p.h * f0)) + r.off * 100, dr:Math.abs(1200 * Math.log2(Math.max(1, g2) / Math.max(1, g1)))}); e1 += m1; e2 += m2; e3 += m3; w += ww;
+    }
+    // weighted middle value, so one muddy overtone doesn't spoil it
+    const mid = k => { const v = D.slice().sort((a, b) => a[k] - b[k]); let c = 0; for (const d of v){ c += d.ww; if (c >= w / 2) return d[k]; } return 99; };
+    const dev = mid('dev'), drift = mid('dr'), drmin = D.length ? Math.min(...D.slice(0, 3).map(d => d.dr)) : 99, spread = D.reduce((a, d) => a + d.ww * Math.abs(d.dev - dev), 0) / (w + 1e-9);
+    // how fast did the whole sound jump up?
+    const E = []; const step = Math.round(0.005 * sr); for (let i = -4; i < 10; i++){ let e = 0; for (let k = 0; k < step; k++){ const x = R[(n0 + i * step + k) & M]; e += x * x; } E.push(Math.sqrt(e / step)); }
+    const pk = Math.max(...E.slice(4)), pre = (E[0] + E[1] + E[2]) / 3;
+    let rise = 9; for (let i = 3; i < 14; i++) if (E[i] >= pre + 0.7 * (pk - pre)){ rise = i - 3; break; }
+    return {dev, drift, drmin, spread, grow:e3 / (e2 + 1e-9), grow1:e2 / (e1 + 1e-9), rise, fade:E[13] / (pk + 1e-9), jump:pk / (pre + this.floor), pk, share:r.s / (r.tot + 1e-9)};
+  },
+  // how strongly is key m present once the main note's overtones are taken away? (0 to about 1)
+  also(r, m){
+    const Y = this.Y, bin = this.bin, hi = Y.length - 1, f1 = 440 * Math.pow(2, (r.m + r.off - 69) / 12), f2 = 440 * Math.pow(2, (m + r.off - 69) / 12);
+    const peak = f => { const x = f / bin, w = Math.max(0.8, x * 0.017); let v = 0; for (let i = Math.max(1, Math.ceil(x - w)); i <= Math.min(hi - 1, Math.floor(x + w)); i++) if (Y[i] > v && Y[i] >= Y[i - 1] && Y[i] >= Y[i + 1]) v = Y[i]; return v; };   // a real peak at that spot, not the slope of a neighbour
+    let own = 0, n = 0, ref = 0;
+    for (let h = 1; h <= 6; h++){ const f = f1 * h * (1 + 0.0002 * h * h); if (f < 5000) ref = Math.max(ref, peak(f)); }
+    for (let h = 1; h <= 6; h++){
+      const f = f2 * h * (1 + 0.0002 * h * h); if (f > 5000) break;
+      const k = Math.round(f / f1), near = k >= 1 && Math.abs(f - f1 * k * (1 + 0.0002 * k * k)) < Math.max(18, f * 0.012);
+      if (near) continue;                                               // shared with the main note, proves nothing
+      const w = 1 / h; own += w * Math.min(1, peak(f) / (ref + 1e-9)); n += w;
+    }
+    return n ? own / n : 0;
+  },
+  // which key explains what changed between just before and just after the onset?
+  pick(n0, sec){
+    const sr = this.sr, len = Math.round(sec * sr), A = this.A, B = this.B, Y = this.Y, bin = this.bin, K = B.length;
+    const st = n0 + Math.round(0.002 * sr);
+    this.spec(st, len, B); this.spec(n0 - Math.round(0.004 * sr) - len, len, A);
+    let eb = 0, er = 0;
+    const hi = Math.min(K - 3, Math.round(5600 / bin));
+    for (let k = 2; k < hi; k++){
+      const a = Math.max(A[k - 1], A[k], A[k + 1]), r = Math.max(0, B[k] - a * 1.05);
+      Y[k] = r; er += r * r; eb += B[k] * B[k];
+    }
+    const fresh = er / (eb + 1e-12);
+    if (fresh < 0.04) for (let k = 2; k < hi; k++) Y[k] = B[k];          // same key again while it still rings
+    // even out loud and quiet regions, so one booming overtone can't decide everything
+    let tot = 0; const fl = this.floor * 0.05;
+    for (let k = 2; k < hi; k++){ const v = Y[k] > fl ? Math.pow(Y[k] - fl, 0.6) : 0; Y[k] = v; tot += v; }
+    Y[0] = Y[1] = 0;
+    const base = cfg.tuned ? cfg.offset - Math.round(cfg.offset) : 0;
+    let best = null; const S = this.S || (this.S = new Float32Array(128)); S.fill(0);
+    for (let m = this.LO; m <= this.HI; m++){
+      let bs = 0, bo = 0;
+      for (let o = -0.3; o <= 0.31; o += 0.1){
+        const f0 = 440 * Math.pow(2, (m + base + o - 69) / 12); let s = 0;
+        for (let h = 1; h <= 16; h++){
+          const fh = f0 * h * (1 + 0.0002 * h * h); if (fh > 5400) break;
+          const x = fh / bin, w = Math.max(1, x * 0.004), i0 = Math.max(1, Math.round(x - w)), i1 = Math.min(hi - 1, Math.round(x + w));
+          let v = 0; for (let i = i0; i <= i1; i++) if (Y[i] > v) v = Y[i];
+          s += v * (f0 + 160) / (fh + 700);
         }
-        this.pending = null;
+        // sound halfway between the overtones means the real note is lower than this one
+        for (let h = 0.5; h < 8; h++){
+          const fh = f0 * h * (1 + 0.0002 * h * h); if (fh > 5400) break;
+          const x = fh / bin, w = Math.max(1, x * 0.004), i0 = Math.max(1, Math.round(x - w)), i1 = Math.min(hi - 1, Math.round(x + w));
+          let v = 0; for (let i = i0; i <= i1; i++) if (Y[i] > v) v = Y[i];
+          s -= 0.6 * v * (f0 + 160) / (fh + 700);
+        }
+        s *= 1 - Math.abs(o) * 0.15;
+        if (s > bs){ bs = s; bo = o; }
       }
-    } else if (!quiet && rms > gate * 1.3 && now - this.lastSus > 30){
-      // a new pitch while the sound keeps going (no clear attack)
-      this.lastSus = now;
-      const r = this.yin();
-      if (r && r.conf > 0.88 && r.f > 70 && r.f < 2200){
-        const m = 69 + 12 * Math.log2(r.f / 440);
-        const diff = this.lastMidi == null ? 99 : Math.abs(m - this.lastMidi);
-        if (diff > 0.7 && Math.abs(diff - 12) > 0.7 && Math.abs(diff - 24) > 0.7){
-          if (this.cand && Math.abs(this.cand.m - m) < 0.5){ this.cand.n++; }
-          else this.cand = {m, n:1, t:now};
-          if (this.cand.n >= 2){ const c = this.cand; this.cand = null; this.emit(c.m, c.t - 40); }
-        } else this.cand = null;
-      }
+      S[m] = bs; if (!best || bs > best.s) best = {m, off:base + bo, s:bs};
     }
+    if (!best || best.s <= 0) return null;
+    best.fresh = fresh; best.tot = tot;
+    return best;
   }
 };
+/* </listening> */
 
 /* =====================================================================
    ELEMENTS + SETTINGS UI
@@ -845,7 +992,7 @@ function played(p){
       hitNote(n, null, p); s.ni++;
       if (s.t < n.start) s.t = n.start;
       s.waiting = false;
-    } else if (p.src !== 'mic' || p.conf >= 0.86) wrongNote(n, p);
+    } else if (p.src !== 'mic' || p.conf >= 0.75) wrongNote(n, p);
     return;
   }
   const B = bps(), W = winBeats();
@@ -860,7 +1007,7 @@ function played(p){
   }
   if (best){ hitNote(best, (tAt - best.start) / B, p); return; }
   const near = s.notes.find(n => !n.judged && Math.abs(n.start - tAt) <= W);
-  if (near && (p.src !== 'mic' || p.conf >= 0.86)) wrongNote(near, p);
+  if (near && (p.src !== 'mic' || p.conf >= 0.75)) wrongNote(near, p);
 }
 function hitNote(n, dSec, p){
   const s = state;
@@ -2041,7 +2188,6 @@ if (cfg.input === 'mic') cfg.input = cfg.tuned && !PREVIEW ? 'mic' : 'tap';
 syncControls();
 renderMenu();
 requestAnimationFrame(frame);
-setInterval(() => Mic.tick(performance.now()), 10);
 
 // test hook (used for automated checks; harmless otherwise)
 window.__ck = {get state(){ return state; }, ensureAudio, played, Mic, Midi, cfg, openSong, begin, SONGS, parse, fitShift};

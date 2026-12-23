@@ -32,7 +32,7 @@ export async function loadSamples(p, dir){
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)){
   const {b, p} = await open(page0), all = [], extra = opt('samples') ? await loadSamples(p, opt('samples')) : {};
-  for (const seed of seeds) all.push(await p.evaluate(o => CKBench.run(o), {seed, only, ...extra}));
+  for (const seed of seeds) all.push(await p.evaluate(o => CKBench.run(o), {seed, only, rough:args.includes('--rough'), sr:+(opt('sr') || 48000), ...extra}));
   await b.close();
   const cats = Object.keys(all[0].res), avg = (c, k) => all.reduce((a, r) => a + (r.res[c][k] ?? 0), 0) / all.length;
   const f = (v, d = 1) => v == null || Number.isNaN(v) ? '-' : v.toFixed(d);
