@@ -243,80 +243,98 @@ const lerp = (a, b, t) => a + (b - a) * t;
    ":n" = beats. "|" = bar line. R = rest.
    ===================================================================== */
 const SONGS = [
-  {id:'hcb', cat:'starter', name:'Hot Cross Buns', level:1, bpm:90,
+  /* <christmas> */
+  {id:'silent', cat:'xmas', name:'Silent Night', composer:'Franz Xaver Gruber', year:'1818', sub:'Slow, calm, all white keys', level:1, bpm:92,
+   score:"G:1.5 A:.5 G | E:3 | G:1.5 A:.5 G | E:3 | D':2 D' | B:3 | C':2 C' | G:3 | A:2 A | C':1.5 B:.5 A | G:1.5 A:.5 G | E:3 | A:2 A | C':1.5 B:.5 A | G:1.5 A:.5 G | E:3 | D':2 D' | F':1.5 D':.5 B | C':3 | E':3 | C':1.5 G:.5 E | G:1.5 F:.5 D | C:3 | R:3",
+   lh:"C,:3 | C,:3 | C,:3 | C,:3 | G,:3 | G,:3 | C,:3 | C,:3 | F,:3 | F,:3 | C,:3 | C,:3 | F,:3 | F,:3 | C,:3 | C,:3 | G,:3 | G,:3 | C,:3 | C,:3 | C,:3 | G,,:3 | C,:3 | R:3"},
+  {id:'deckhalls', cat:'xmas', name:'Deck the Halls', composer:'Traditional Welsh', year:'1700s', sub:'Fa la la la la, la la, la, la', level:2, bpm:112,
+   score:"G:1.5 F:.5 E D | C D E C | D:.5 E:.5 F:.5 D:.5 E:1.5 D:.5 | C B, C:2 | G:1.5 F:.5 E D | C D E C | D:.5 E:.5 F:.5 D:.5 E:1.5 D:.5 | C B, C:2 | D:1.5 E:.5 F D | E:1.5 F:.5 G D | E:.5 F#:.5 G A:.5 B:.5 C' | B A G:2 | G:1.5 F:.5 E D | C D E C | A:.5 A:.5 A:.5 A:.5 G:1.5 F:.5 | E D C:2"},
+  {id:'wewish', cat:'xmas', name:'We Wish You a Merry Christmas', composer:'Traditional English', year:'1800s or older', sub:'Demands figgy pudding, refuses to leave', level:2, bpm:125,
+   score:"C | F F:.5 G:.5 F:.5 E:.5 | D D D | G G:.5 A:.5 G:.5 F:.5 | E C C | A A:.5 Bb:.5 A:.5 G:.5 | F D C:.5 C:.5 | D G E | F:2 C | F F F | E:2 E | F E D | C:2 G | A G F | C' C C:.5 C:.5 | D G E | F:3"},
+  {id:'godrest', cat:'xmas', name:'God Rest Ye Merry, Gentlemen', composer:'Traditional English', year:'1600s', sub:'The spooky-sounding carol', level:2, bpm:125,
+   score:"D | D A A G | F E D C | D E F G | A:3 D | D A A G | F E D C | D E F G | A:3 A | Bb G A Bb | C' D' A G | F D E F | G:2 F G | A:2 Bb A | A G F E | D:2 F:.5 E:.5 D | G:2 F G | A Bb C' D' | A G F E | D:3",
+   lh:"R | D,:4 | Bb,,:2 A,,:2 | Bb,,:4 | A,,:4 | D,:4 | Bb,,:2 A,,:2 | Bb,,:4 | A,,:4 | G,,:4 | C,:2 A,,:2 | D,:4 | C,:4 | F,:4 | A,,:4 | D,:4 | C,:4 | F,:2 D,:2 | A,,:4 | D,:3"},
+  {id:'tannenbaum', cat:'xmas', name:'O Christmas Tree', composer:'Traditional German', year:'1500s tune, 1824 words', sub:'O Tannenbaum. Watch for the one black key', level:2, bpm:90,
+   score:"C:.5 | F:.75 F:.25 F G | A:.75 A:.25 A:1.5 A:.5 | G:.5 A:.5 Bb E | G F R:.5 C:.5 | F:.75 F:.25 F G | A:.75 A:.25 A:1.5 A:.5 | G:.5 A:.5 Bb E | G F R:.5 C':.5 | C':.5 A:.5 D':1.5 C':.5 | C':.5 Bb:.5 Bb:1.5 Bb:.5 | Bb:.5 G:.5 C':1.5 Bb:.5 | Bb:.5 A:.5 A R:.5 C:.5 | F:.75 F:.25 F G | A:.75 A:.25 A:1.5 A:.5 | G:.5 A:.5 Bb E | G F:2"},
+  {id:'carolbells', cat:'xmas', name:'Carol of the Bells', composer:'Mykola Leontovych (Shchedryk)', year:'1916', sub:'Four notes that will not leave your head', level:2, bpm:140,
+   score:"C' B:.5 C':.5 A | C' B:.5 C':.5 A | C' B:.5 C':.5 A | C' B:.5 C':.5 A | C' B:.5 C':.5 A | C' B:.5 C':.5 A | C' B:.5 C':.5 A | C' B:.5 C':.5 A | E' D':.5 E':.5 C' | E' D':.5 E':.5 C' | E' D':.5 E':.5 C' | E' D':.5 E':.5 C' | A' A':.5 A':.5 G':.5 F':.5 | E' E':.5 E':.5 D':.5 C':.5 | D' D':.5 D':.5 E':.5 D':.5 | A A:.5 A:.5 A | E:.5 F#:.5 G#:.5 A:.5 B:.5 C':.5 | D':.5 E':.5 D' C' | E:.5 F#:.5 G#:.5 A:.5 B:.5 C':.5 | D':.5 E':.5 D' C' | C' B:.5 C':.5 A | C' B:.5 C':.5 A | C' B:.5 C':.5 A | A:3",
+   lh:"R:3 | R:3 | R:3 | R:3 | A,:3 | G,:3 | F,:3 | E,:3 | A,:3 | A,:3 | A,:3 | A,:3 | D,:3 | A,:3 | D,:3 | A,:3 | E,:3 | E,:3 | E,:3 | E,:3 | A,:3 | G,:3 | F,:3 | A,,:3"},
+  /* </christmas> */
+  {id:'hcb', cat:'starter', name:'Hot Cross Buns', composer:'Traditional English', year:'1700s', level:1, bpm:90,
    score:"E D C:2 | E D C:2 | C:.5 C:.5 C:.5 C:.5 D:.5 D:.5 D:.5 D:.5 | E D C:2"},
-  {id:'mary', cat:'starter', name:'Mary Had a Little Lamb', level:1, bpm:100,
+  {id:'mary', cat:'starter', name:'Mary Had a Little Lamb', composer:'Tune: Lowell Mason, attr.', year:'1830s', level:1, bpm:100,
    score:"E D C D | E E E:2 | D D D:2 | E G G:2 | E D C D | E E E E | D D E D | C:4"},
-  {id:'twinkle', cat:'starter', name:'Twinkle Twinkle Little Star', level:1, bpm:90,
+  {id:'twinkle', cat:'starter', name:'Twinkle Twinkle Little Star', composer:'French folk tune', year:'1761', level:1, bpm:90,
    score:"C C G G | A A G:2 | F F E E | D D C:2 | G G F F | E E D:2 | G G F F | E E D:2 | C C G G | A A G:2 | F F E E | D D C:2"},
-  {id:'ode', cat:'starter', name:'Ode to Joy', level:2, bpm:100,
+  {id:'ode', cat:'starter', name:'Ode to Joy', composer:'Ludwig van Beethoven', year:'1824', level:2, bpm:100,
    score:"E E F G | G F E D | C C D E | E:1.5 D:.5 D:2 | E E F G | G F E D | C C D E | D:1.5 C:.5 C:2"},
-  {id:'oldmac', cat:'starter', name:'Old MacDonald', level:2, bpm:110,
+  {id:'oldmac', cat:'starter', name:'Old MacDonald', composer:'Traditional', year:'1917 or older', level:2, bpm:110,
    score:"F F F C | D D C:2 | A A G G | F:3 C | F F F C | D D C:2 | A A G G | F:4"},
-  {id:'frere', cat:'starter', name:'Frère Jacques', level:2, bpm:100,
+  {id:'frere', cat:'starter', name:'Frère Jacques', composer:'Traditional French', year:'1700s', level:2, bpm:100,
    score:"G A B G | G A B G | B C' D':2 | B C' D':2 | D':.5 E':.5 D':.5 C':.5 B G | D':.5 E':.5 D':.5 C':.5 B G | G D G:2 | G D G:2"},
-  {id:'london', cat:'starter', name:'London Bridge', level:2, bpm:100,
+  {id:'london', cat:'starter', name:'London Bridge', composer:'Traditional English', year:'1700s', level:2, bpm:100,
    score:"G:1.5 A:.5 G F | E F G:2 | D E F:2 | E F G:2 | G:1.5 A:.5 G F | E F G:2 | D:2 G:2 | E C:3"},
-  {id:'saints', cat:'starter', name:'When the Saints Go Marching In', level:2, bpm:120,
+  {id:'saints', cat:'starter', name:'When the Saints Go Marching In', composer:'American spiritual, traditional', year:'1800s', level:2, bpm:120,
    score:"C E F G:4 | C E F G:4 | C E F G:2 E:2 | C:2 E:2 D:4 | E E D C:3 | C E:2 G:2 G F:3 | E F G:2 E:2 | C:2 D:2 C:4"},
-  {id:'row', cat:'starter', name:'Row, Row, Row Your Boat', level:3, bpm:90,
+  {id:'row', cat:'starter', name:'Row, Row, Row Your Boat', composer:'Eliphalet Oram Lyte', year:'1881', level:3, bpm:90,
    score:"C:1.5 C:1.5 | C D:.5 E:1.5 | E D:.5 E F:.5 | G:3 | C':.5 C':.5 C':.5 G:.5 G:.5 G:.5 | E:.5 E:.5 E:.5 C:.5 C:.5 C:.5 | G F:.5 E D:.5 | C:3"},
-  {id:'jingle', cat:'starter', name:'Jingle Bells', level:3, bpm:120,
+  {id:'jingle', cat:'starter', also:['xmas'], name:'Jingle Bells', composer:'James Lord Pierpont', year:'1857', level:3, bpm:120,
    score:"E E E:2 | E E E:2 | E G C:1.5 D:.5 | E:4 | F F F:1.5 F:.5 | F E E E:.5 E:.5 | E D D E | D:2 G:2 | E E E:2 | E E E:2 | E G C:1.5 D:.5 | E:4 | F F F F | F E E E:.5 E:.5 | G G F D | C:4"},
-  {id:'bday', cat:'starter', name:'Happy Birthday', level:3, bpm:90,
+  {id:'bday', cat:'starter', name:'Happy Birthday', composer:'Mildred and Patty Hill', year:'1893', level:3, bpm:90,
    score:"G:.75 G:.25 | A G C' | B:2 G:.75 G:.25 | A G D' | C':2 G:.75 G:.25 | G' E' C' | B A F':.75 F':.25 | E' C' D' | C':3"},
 
-  {id:'korob', cat:'bangers', name:'Korobeiniki', sub:'Russian folk song, the block-game classic', level:3, bpm:115,
+  {id:'korob', cat:'bangers', name:'Korobeiniki', composer:'Russian folk song', year:'1861', sub:'The falling-blocks one', level:3, bpm:115,
    score:"E':1 B:.5 C':.5 D':1 C':.5 B:.5 | A:1 A:.5 C':.5 E':1 D':.5 C':.5 | B:1.5 C':.5 D':1 E':1 | C':1 A:1 A:2 | D':1.5 F':.5 A':1 G':.5 F':.5 | E':1.5 C':.5 E':1 D':.5 C':.5 | B:1 B:.5 C':.5 D':1 E':1 | C':1 A:1 A:2"},
-  {id:'mountain', cat:'bangers', name:'In the Hall of the Mountain King', sub:'Grieg, 1875. Sneaky, then huge', level:2, bpm:120,
+  {id:'mountain', cat:'bangers', name:'In the Hall of the Mountain King', composer:'Edvard Grieg', year:'1875', sub:'Sneaky, then huge', level:2, bpm:120,
    score:"A B C' D' | E' C' E':2 | D#' B D#':2 | D' A# D':2 | A B C' D' | E' C' E' A' | G' E' C' E' | G':4 | A B C' D' | E' C' E':2 | D#' B D#':2 | D' A# D':2 | A B C' D' | E' C' E' A' | G' E' C' E' | G':4"},
-  {id:'cancan', cat:'bangers', name:'Can-Can', sub:'Offenbach, 1858. Pure chaos energy', level:3, bpm:125,
+  {id:'cancan', cat:'bangers', name:'Can-Can', composer:'Jacques Offenbach', year:'1858', sub:'Pure chaos energy', level:3, bpm:125,
    score:"C:1 D:.5 F:.5 E:.5 D:.5 G:1 | G:1 G:.5 A:.5 E:.5 F:.5 D:1 | D:1 D:.5 F:.5 E:.5 D:.5 C:.5 C':.5 | B:.5 A:.5 G:.5 F:.5 E:.5 D:.5 C:1 | C:1 D:.5 F:.5 E:.5 D:.5 G:1 | G:1 G:.5 A:.5 E:.5 F:.5 D:1 | D:1 D:.5 F:.5 E:.5 D:.5 C:.5 G:.5 | D:.5 E:.5 C:2"},
-  {id:'elise', cat:'bangers', name:'Für Elise', sub:'Beethoven. The opening everyone knows', level:3, bpm:110,
+  {id:'elise', cat:'bangers', name:'Für Elise', composer:'Ludwig van Beethoven', year:'1810', sub:'The opening everyone knows', level:3, bpm:110,
    score:"E':.5 D#':.5 | E':.5 D#':.5 E':.5 B:.5 D':.5 C':.5 | A:1.5 C:.5 E:.5 A:.5 | B:1.5 E:.5 G#:.5 B:.5 | C':1.5 E:.5 E':.5 D#':.5 | E':.5 D#':.5 E':.5 B:.5 D':.5 C':.5 | A:1.5 C:.5 E:.5 A:.5 | B:1.5 E:.5 C':.5 B:.5 | A:3"},
-  {id:'entertainer', cat:'bangers', name:'The Entertainer', sub:'Scott Joplin, 1902. Ragtime swagger', level:3, bpm:90,
+  {id:'entertainer', cat:'bangers', name:'The Entertainer', composer:'Scott Joplin', year:'1902', sub:'Ragtime swagger', level:3, bpm:90,
    score:"D:.5 D#:.5 | E:.5 C':1 E:.5 C':1 E:.5 C':.5 | C':2.5 C':.5 D':.5 D#':.5 | E':.5 C':.5 D':.5 E':1 B:.5 D':1 | C':3 D:.5 D#:.5 | E:.5 C':1 E:.5 C':1 E:.5 C':.5 | C':3 A:.5 G:.5 | F#:.5 A:.5 C':.5 E':1 D':.5 C':.5 A:.5 | D':4"},
 
-  {id:'toccata', cat:'weird', name:'Haunted Organ Toccata', sub:'Bach. The spooky castle one', level:2, bpm:60,
+  {id:'toccata', cat:'weird', name:'Haunted Organ Toccata', composer:'J. S. Bach', year:'about 1704', sub:'The spooky castle one', level:2, bpm:60,
    score:"A':.25 G':.25 A':2.5 R:1 | G':.25 F':.25 E':.25 D':.25 C#':1 D':2.5 | R:1 | A:.25 G:.25 A:2.5 R:1 | E:.5 F:.5 C#:.5 D:2.5"},
-  {id:'sailor', cat:'weird', name:'Drunken Sailor', sub:'Sea shanty. Stomp along', level:2, bpm:110,
+  {id:'sailor', cat:'weird', name:'Drunken Sailor', composer:'Sea shanty, traditional', year:'1830s or older', sub:'Sea shanty. Stomp along', level:2, bpm:110,
    score:"A:1 A:.5 A:.5 A:1 A:.5 A:.5 | A:1 D:1 F:1 A:1 | G:1 G:.5 G:.5 G:1 G:.5 G:.5 | G:1 C:1 E:1 G:1 | A:1 A:.5 A:.5 A:1 A:.5 A:.5 | A:1 B:1 C':1 D':1 | C':1 A:1 G:1 E:1 | D:2 D:2"},
-  {id:'green', cat:'weird', name:'Greensleeves', sub:'500-year-old moody ballad', level:3, bpm:170,
+  {id:'green', cat:'weird', name:'Greensleeves', composer:'Traditional English', year:'1580', sub:'500-year-old moody ballad', level:3, bpm:170,
    score:"A | C':2 D':1 | E':1.5 F':.5 E':1 | D':2 B:1 | G:1.5 A:.5 B:1 | C':2 A:1 | A:1.5 G#:.5 A:1 | B:2 G#:1 | E:2 A:1 | C':2 D':1 | E':1.5 F':.5 E':1 | D':2 B:1 | G:1.5 A:.5 B:1 | C':1.5 B:.5 A:1 | G#:1.5 F#:.5 G#:1 | A:3"},
-  {id:'shave', cat:'weird', name:'Shave and a Haircut', sub:'Seven notes. Infinite sass', level:1, bpm:100,
+  {id:'shave', cat:'weird', name:'Shave and a Haircut', composer:'Traditional', year:'1899 or older', sub:'Seven notes. Infinite sass', level:1, bpm:100,
    score:"C' G:.5 G:.5 A G | R B C':2"},
-  {id:'funeral', cat:'weird', name:'Funeral March', sub:'Chopin, 1839. Dramatically doomed', level:2, bpm:60,
+  {id:'funeral', cat:'weird', name:'Funeral March', composer:'Frédéric Chopin', year:'1839', sub:'Dramatically doomed', level:2, bpm:60,
    score:"Bb,:1 Bb,:.75 Bb,:.25 Bb,:2 | Db:1 C:.75 C:.25 Bb,:1 A,:.75 Bb,:.25 | Bb,:4 | Bb,:1 Bb,:.75 Bb,:.25 Bb,:2 | Db:1 C:.75 C:.25 Bb,:1 A,:.75 Bb,:.25 | Bb,:4"},
 
-  {id:'lullaby', cat:'campfire', name:"Brahms' Lullaby", sub:'The one every music box plays', level:1, bpm:90,
+  {id:'lullaby', cat:'campfire', name:"Brahms' Lullaby", composer:'Johannes Brahms', year:'1868', sub:'The one every music box plays', level:1, bpm:90,
    score:"E:.5 E:.5 | G:2 E:.5 E:.5 | G:2 E:.5 G:.5 | C':1 B:1.5 A:.5 | A:1 G:1 D:.5 E:.5 | F:1 D:1 D:.5 E:.5 | F:2 D:.5 F:.5 | B:.5 A:.5 G:1 B:1 | C':3"},
-  {id:'yankee', cat:'campfire', name:'Yankee Doodle', sub:'Goes below middle C for the first time', level:1, bpm:120,
+  {id:'yankee', cat:'campfire', name:'Yankee Doodle', composer:'Traditional', year:'1750s', sub:'Goes below middle C for the first time', level:1, bpm:120,
    score:"C C D E | C E D G, | C C D E | C:2 B,:2 | C C D E | F E D C | B, G, A, B, | C:2 C:2"},
-  {id:'auld', cat:'campfire', name:'Auld Lang Syne', sub:'Scottish, 1788. New Year’s Eve', level:2, bpm:90,
+  {id:'auld', cat:'campfire', name:'Auld Lang Syne', composer:'Scottish folk tune', year:'1788', sub:'New Year’s Eve', level:2, bpm:90,
    score:"C | F:1.5 F:.5 F A | G:1.5 F:.5 G A | F:1.5 F:.5 A C' | D':3 D' | C':1.5 A:.5 A F | G:1.5 F:.5 G A | F:1.5 D:.5 D C | F:3"},
-  {id:'susanna', cat:'campfire', name:'Oh! Susanna', sub:'Stephen Foster, 1848', level:2, bpm:110,
+  {id:'susanna', cat:'campfire', name:'Oh! Susanna', composer:'Stephen Foster', year:'1848', sub:'Banjo on the knee', level:2, bpm:110,
    score:"C:.5 D:.5 | E G G:1.5 A:.5 | G E C:1.5 D:.5 | E E D C | D:3 C:.5 D:.5 | E G G:1.5 A:.5 | G E C:1.5 D:.5 | E E D D | C:4"},
-  {id:'camptown', cat:'campfire', name:'Camptown Races', sub:'Stephen Foster, 1850. Doo-dah', level:2, bpm:120,
+  {id:'camptown', cat:'campfire', name:'Camptown Races', composer:'Stephen Foster', year:'1850', sub:'Doo-dah, doo-dah', level:2, bpm:120,
    score:"G:.5 G:.5 E:.5 G:.5 A:.5 G:.5 E:1 | E:.5 D:1.5 E:.5 D:1.5 | G:.5 G:.5 E:.5 G:.5 A:.5 G:.5 E:1 | D:.5 D:.5 E:.5 D:.5 C:2"},
-  {id:'cucaracha', cat:'campfire', name:'La Cucaracha', sub:'Mexican folk song', level:2, bpm:120,
+  {id:'cucaracha', cat:'campfire', name:'La Cucaracha', composer:'Mexican folk song', year:'1800s', sub:'The cockroach song', level:2, bpm:120,
    score:"C:.5 C:.5 C:.5 F:1.5 A:1 | C:.5 C:.5 C:.5 F:1.5 A:2 | F:.5 F:.5 E:.5 E:.5 D:.5 D:.5 C:2 | C:.5 C:.5 C:.5 E:1.5 G:1 | C:.5 C:.5 C:.5 E:1.5 G:2 | C':.5 D':.5 C':.5 A#:.5 A:.5 G:.5 F:2"},
-  {id:'scarborough', cat:'campfire', name:'Scarborough Fair', sub:'Old English ballad. Moody', level:2, bpm:100,
+  {id:'scarborough', cat:'campfire', name:'Scarborough Fair', composer:'Traditional English', year:'1800s or older', sub:'Old English ballad. Moody', level:2, bpm:100,
    score:"D:2 D | A:2 A | E:1.5 F:.5 E | D:3 | A C':2 | D':2 C' | A B G | A:3 | D':2 D' | D':2 C' | A A G | F E C | D:2 A | G F:2 | E D C | D:3"},
 
-  {id:'turkish', cat:'classical', name:'Turkish March', sub:'Mozart, 1783. Fast fingers', level:3, bpm:100,
+  {id:'turkish', cat:'classical', name:'Turkish March', composer:'W. A. Mozart', year:'1783', sub:'Fast fingers', level:3, bpm:100,
    score:"B:.25 A:.25 G#:.25 A:.25 | C':1 D':.25 C':.25 B:.25 C':.25 | E':1 F':.25 E':.25 D#':.25 E':.25 | B':.25 A':.25 G#':.25 A':.25 B':.25 A':.25 G#':.25 A':.25 | C'':2 B:.25 A:.25 G#:.25 A:.25 | C':1 D':.25 C':.25 B:.25 C':.25 | E':1 F':.25 E':.25 D#':.25 E':.25 | B':.25 A':.25 G#':.25 A':.25 B':.25 A':.25 G#':.25 A':.25 | C'':2"},
-  {id:'canon', cat:'classical', name:'Canon in D', sub:'Pachelbel. Every wedding ever', level:2, bpm:70,
+  {id:'canon', cat:'classical', name:'Canon in D', composer:'Johann Pachelbel', year:'about 1690', sub:'Every wedding ever', level:2, bpm:70,
    score:"F#':2 E':2 | D':2 C#':2 | B:2 A:2 | B:2 C#':2 | D':2 C#':2 | B:2 A:2 | G:2 F#:2 | G:2 E:2 | D F# A G | F# D F# E | D B, D A | G B A G | F#:4"},
-  {id:'minuet', cat:'classical', name:'Minuet in G', sub:'From Bach’s notebook, 1725', level:2, bpm:110,
+  {id:'minuet', cat:'classical', name:'Minuet in G', composer:'Christian Petzold (from Bach’s notebook)', year:'1725', sub:'Neat and bouncy', level:2, bpm:110,
    score:"D':1 G:.5 A:.5 B:.5 C':.5 | D':1 G:1 G:1 | E':1 C':.5 D':.5 E':.5 F#':.5 | G':1 G:1 G:1 | C':1 D':.5 C':.5 B:.5 A:.5 | B:1 C':.5 B:.5 A:.5 G:.5 | F#:1 G:.5 A:.5 B:.5 G:.5 | A:3 | D':1 G:.5 A:.5 B:.5 C':.5 | D':1 G:1 G:1 | E':1 C':.5 D':.5 E':.5 F#':.5 | G':1 G:1 G:1 | C':1 D':.5 C':.5 B:.5 A:.5 | B:1 C':.5 B:.5 A:.5 G:.5 | A:1 B:.5 A:.5 G:.5 F#:.5 | G:3"},
-  {id:'morning', cat:'classical', name:'Morning Mood', sub:'Grieg, 1875. Sunrise in a song', level:2, bpm:80,
+  {id:'morning', cat:'classical', name:'Morning Mood', composer:'Edvard Grieg', year:'1875', sub:'Sunrise in a song', level:2, bpm:80,
    score:"G:.75 E:.25 D:.5 C:.5 D:.5 E:.5 | G:.75 E:.25 D:.5 C:.5 D:.25 E:.25 D:.25 E:.25 | G:.75 E:.25 G:.5 A:.5 E:.5 A:.5 | G:.75 E:.25 D:.5 C:1.5"},
-  {id:'nacht', cat:'classical', name:'Eine kleine Nachtmusik', sub:'Mozart, 1787. The famous opening', level:2, bpm:110,
+  {id:'nacht', cat:'classical', name:'Eine kleine Nachtmusik', composer:'W. A. Mozart', year:'1787', sub:'The famous opening', level:2, bpm:110,
    score:"G D G:.5 D:.5 G:.5 B:.5 | D':2 R:2 | C' A C':.5 A:.5 F#:.5 A:.5 | D:2 R:2 | G D G:.5 D:.5 G:.5 B:.5 | D':2 R:2 | C' A C':.5 A:.5 F#:.5 A:.5 | D:4"},
-  {id:'prelude', cat:'classical', name:'Prelude in C', sub:'Bach, 1722. Rolling arpeggios, both octaves', level:2, bpm:100,
+  {id:'prelude', cat:'classical', name:'Prelude in C', composer:'J. S. Bach', year:'1722', sub:'Rolling arpeggios, both octaves', level:2, bpm:100,
    score:"C:.5 E:.5 G:.5 C':.5 E':.5 G:.5 C':.5 E':.5 C:.5 E:.5 G:.5 C':.5 E':.5 G:.5 C':.5 E':.5 | C:.5 D:.5 A:.5 D':.5 F':.5 A:.5 D':.5 F':.5 C:.5 D:.5 A:.5 D':.5 F':.5 A:.5 D':.5 F':.5 | B,:.5 D:.5 G:.5 D':.5 F':.5 G:.5 D':.5 F':.5 B,:.5 D:.5 G:.5 D':.5 F':.5 G:.5 D':.5 F':.5 | C:.5 E:.5 G:.5 C':.5 E':.5 G:.5 C':.5 E':.5 C:.5 E:.5 G:.5 C':.5 E':.5 G:.5 C':.5 E':2"}
 ];
 const CATS = [
+  {id:'xmas', name:'Christmas', note:'six carols for the week'},
   {id:'starter', name:'Island classics', note:'start here'},
   {id:'campfire', name:'Campfire songs', note:'folk tunes everyone knows'},
   {id:'bangers', name:'Bangers', note:'harder, way more fun'},
@@ -621,6 +639,7 @@ const Mic = {
 const menu = $('menu'), play = $('play'), stage = $('stage'), cv = $('cv'), ctx = cv.getContext('2d');
 const intro = $('intro'), results = $('results');
 const startBtn = $('startBtn'), waitBtn = $('waitBtn'), speed = $('speed'), speedVal = $('speedVal'), micBtn = $('micBtn');
+const PREVIEW = !!window.CK_PREVIEW;            // a hosted copy that is not allowed to use the microphone
 const reduced = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
 function syncControls(){
@@ -637,6 +656,7 @@ function syncControls(){
   const mb = $('menuMidi');
   if (mb){ mb.dataset.on = String(usb); mb.textContent = usb ? '🎹 USB keyboard connected' : '🎹 Connect by USB'; }
   if (usb && cfg.input === 'midi'){ micBtn.dataset.on = 'true'; micBtn.textContent = '🎹 USB'; }
+  if (PREVIEW){ mm.hidden = micBtn.hidden = true; $('menuMicNote').textContent = 'Preview copy: tap the on-screen keys to play. Listening to your real piano works on the website version.'; return; }
   $('menuMicNote').textContent = usb && cfg.input === 'midi' ? `Reading your keys directly from ${window.__midiName || 'your keyboard'}.`
     : on ? 'Play your real piano. Tapping the screen works too.' : 'Or just tap the on-screen keys.';
 }
@@ -1927,15 +1947,15 @@ function renderMenu(){
     wrap.innerHTML = `<h2>${c.name}<small>${c.note}</small></h2><div class="songs"></div>`;
     const grid = wrap.querySelector('.songs');
     SONGS.forEach((s, i) => {
-      if (s.cat !== c.id) return;
+      if (s.cat !== c.id && !(s.also && s.also.includes(c.id))) return;
       const {notes} = parse(s.score);
       const keys = new Set(notes.map(n => n.midi)).size;
       const fits = fitShift(notes) != null;
       const b0 = best[s.id] || {stars:0, score:0};
       const el = document.createElement('button'); el.type = 'button'; el.className = 'song';
-      el.innerHTML = `<span class="name"></span>${s.sub ? '<span class="sub"></span>' : ''}<span class="meta"><span class="lvl l${s.level}">${['','Easy','Medium','Tricky'][s.level]}</span><span>${fits ? keys + ' keys' : 'needs more keys'}</span><span class="best">${b0.score ? `<span>${b0.score.toLocaleString()}</span>` : ''}<span class="stars" aria-label="Best ${b0.stars} of 3 stars">${'★'.repeat(b0.stars)}${'☆'.repeat(3 - b0.stars)}</span></span></span>`;
+      el.innerHTML = `<span class="name"></span><span class="sub"></span><span class="meta"><span class="lvl l${s.level}">${['','Easy','Medium','Tricky'][s.level]}</span><span>${fits ? keys + ' keys' : 'needs more keys'}</span><span class="best">${b0.score ? `<span>${b0.score.toLocaleString()}</span>` : ''}<span class="stars" aria-label="Best ${b0.stars} of 3 stars">${'★'.repeat(b0.stars)}${'☆'.repeat(3 - b0.stars)}</span></span></span>`;
       el.querySelector('.name').textContent = s.name;
-      if (s.sub) el.querySelector('.sub').textContent = s.sub;
+      el.querySelector('.sub').textContent = `${s.composer}, ${s.year}`;
       if (!fits) el.disabled = true;
       el.addEventListener('click', () => { ensureAudio(); state = null; openSong(i); });
       grid.append(el);
@@ -2017,14 +2037,14 @@ kbSel.addEventListener('change', () => { cfg.kb = kbSel.value; saveCfg(); render
 buildSprites();
 new ResizeObserver(() => { if (!play.hidden) layout(); }).observe(stage);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (!play.hidden) layout(); });
-if (cfg.input === 'mic') cfg.input = cfg.tuned ? 'mic' : 'tap';
+if (cfg.input === 'mic') cfg.input = cfg.tuned && !PREVIEW ? 'mic' : 'tap';
 syncControls();
 renderMenu();
 requestAnimationFrame(frame);
 setInterval(() => Mic.tick(performance.now()), 10);
 
 // test hook (used for automated checks; harmless otherwise)
-window.__ck = {get state(){ return state; }, played, Mic, Midi, cfg, openSong, begin, SONGS, parse, fitShift};
+window.__ck = {get state(){ return state; }, ensureAudio, played, Mic, Midi, cfg, openSong, begin, SONGS, parse, fitShift};
 })();
 </script>
 </body>
