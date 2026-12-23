@@ -1473,7 +1473,7 @@ function showResults(){
    ===================================================================== */
 let dprCap = 2, partCap = 420;                    // turned down automatically if the phone can't keep up
 const safeB = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sbpx')) || 0;
-let cw = 0, ch = 0, dpr = 1, G = null, bg = null, vig = null;
+let cw = 0, ch = 0, dpr = 1, G = null, bg = null;
 let flash = 0, shake = 0, fireLv = 0;
 const P = [], popups = [];
 const torches = [];
@@ -1503,6 +1503,7 @@ function buildSprites(){
   };
   SPR.white = glow([[0,'rgba(255,255,255,1)'],[0.2,'rgba(255,255,255,.55)'],[1,'rgba(255,255,255,0)']]);
   SPR.fire = glow([[0,'rgba(255,250,210,1)'],[0.18,'rgba(255,214,90,.95)'],[0.45,'rgba(255,120,24,.55)'],[1,'rgba(200,40,0,0)']]);
+  SPR.glow = glow([[0,'rgba(255,120,36,1)'],[0.5,'rgba(255,96,20,.42)'],[1,'rgba(255,80,10,0)']], 64);
   SPR.ember = glow([[0,'rgba(255,180,90,1)'],[0.3,'rgba(255,100,20,.6)'],[1,'rgba(255,60,0,0)']], 64);
   SPR.smoke = glow([[0,'rgba(90,95,105,.55)'],[0.6,'rgba(70,75,85,.25)'],[1,'rgba(60,60,70,0)']], 64);
   SPR.L = {};
@@ -1692,12 +1693,9 @@ function buildBg(){
   }
   b.fillStyle = '#121212';
   for (const m of BLACKS){ const k = keyX(m); if (W > 20){ rr(b, k.x + k.w * 0.22, G.kbTop + 3, k.w * 0.56, G.stripH - 6, 2); b.fill(); } }
-  // vignette
-  vig = canvasOf(Math.round(cw / 2), Math.round(ch / 2));
-  const v = vig.getContext('2d'); v.setTransform(0.5, 0, 0, 0.5, 0, 0);
-  const vg = v.createRadialGradient(cw / 2, ch * 0.55, Math.min(cw, ch) * 0.4, cw / 2, ch * 0.55, Math.max(cw, ch) * 0.85);
-  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.5)');
-  v.fillStyle = vg; v.fillRect(0, 0, cw, ch);
+  // darker corners
+  const vg = b.createRadialGradient(cw / 2, ch * 0.55, Math.min(cw, ch) * 0.4, cw / 2, ch * 0.55, Math.max(cw, ch) * 0.85);
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.5)'); b.fillStyle = vg; b.fillRect(0, 0, cw, G.kbTop);
 }
 // snow, or drifting motes of light
 const flakes = Array.from({length:46}, (_, i) => ({x:(i * 0.618) % 1, y:(i * 0.377) % 1, s:0.4 + (i % 7) / 7, p:i}));
@@ -2187,9 +2185,7 @@ function draw(now, dt){
   }
   // global firelight on the scene
   if (fireLv > 0.01){
-    const fg = ctx.createRadialGradient(cw / 2, G.hitY, 10, cw / 2, G.hitY, Math.max(cw, G.hitY) * 0.9);
-    fg.addColorStop(0, `rgba(255,110,30,${0.35 * fireLv})`); fg.addColorStop(1, 'rgba(255,80,10,0)');
-    ctx.fillStyle = fg; ctx.fillRect(0, 0, cw, G.hitY);
+    ctx.globalAlpha = 0.42 * fireLv; const R = Math.max(cw, G.hitY) * 1.05; ctx.drawImage(SPR.glow, 0, 0, 64, 32, cw / 2 - R, G.hitY - R, R * 2, R); ctx.globalAlpha = 1;
   }
   ctx.restore();
   // torches, far to near
@@ -2228,7 +2224,6 @@ function draw(now, dt){
   if (THEME.snow || THEME.motes) drawWeather(now);
   drawParticles();
   ctx.restore();
-  ctx.drawImage(vig, 0, 0, cw, ch);
   if (flash > 0.01){ ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(255,170,70,${flash * 0.45})`; ctx.fillRect(0, 0, cw, ch); ctx.restore(); }
   drawHUD(now);
 }
@@ -2831,6 +2826,7 @@ function isleStatic(g, w, h, H){
   islePalm(g, 66, 214, 74, 16, 1); if (H[3]) islePalm(g, 288, 212, 82, -18, 1.08);
   islePalm(g, 36, 206, 48, -10, .7);
   if (H[16]){ g.fillStyle = 'rgba(210,240,245,.75)'; g.beginPath(); g.moveTo(150, 122); g.lineTo(154, 122); g.lineTo(157, 176); g.lineTo(148, 176); g.fill(); g.fillStyle = 'rgba(210,240,245,.35)'; g.beginPath(); g.ellipse(152, 178, 11, 4, 0, 0, 7); g.fill(); }
+  if (H[20]){ const x = 346, y = 176; g.fillStyle = '#0f1b23'; g.beginPath(); g.moveTo(x - 22, y); g.lineTo(x + 25, y); g.lineTo(x + 18, y + 7); g.lineTo(x - 16, y + 7); g.fill(); g.fillStyle = '#e8e2d2'; g.fillRect(x - 12, y - 7, 25, 7); g.fillStyle = '#c8412c'; g.fillRect(x - 2, y - 14, 5, 7); g.fillStyle = '#ffd36b'; for (let i = 0; i < 6; i++) g.fillRect(x - 10 + i * 4, y - 4.6, 2, 2.2); }
   if (H[18]){ g.fillStyle = '#1b3a44'; g.beginPath(); g.ellipse(372, 178, 20, 7, 0, 0, 7); g.fill(); g.fillStyle = '#e8e2d2'; g.beginPath(); g.moveTo(367, 176); g.lineTo(369, 142); g.lineTo(377, 142); g.lineTo(379, 176); g.fill(); g.fillStyle = '#b8402f'; g.fillRect(367.6, 164, 10.8, 6); g.fillRect(368.6, 151, 8.8, 5); g.fillStyle = '#23323a'; g.fillRect(367, 137, 12, 5); g.beginPath(); g.moveTo(367, 137); g.lineTo(373, 131); g.lineTo(379, 137); g.fill(); }
   if (H[2]){ g.fillStyle = '#5d4327'; g.fillRect(146, 178, 4, 34); g.fillStyle = '#a87c49'; g.beginPath(); g.moveTo(130, 181); g.lineTo(160, 178); g.lineTo(167, 183); g.lineTo(160, 189); g.lineTo(130, 191); g.fill(); g.beginPath(); g.moveTo(166, 194); g.lineTo(140, 192); g.lineTo(133, 197); g.lineTo(140, 202); g.lineTo(166, 204); g.fill(); }
   if (H[4]){ g.fillStyle = 'rgba(40,24,8,.35)'; g.beginPath(); g.ellipse(228, 215, 34, 5, 0, 0, 7); g.fill(); g.fillStyle = '#d5673a'; g.beginPath(); g.moveTo(198, 214); g.lineTo(226, 176); g.lineTo(256, 214); g.fill(); g.fillStyle = '#a8472a'; g.beginPath(); g.moveTo(226, 176); g.lineTo(256, 214); g.lineTo(238, 214); g.fill(); g.fillStyle = '#3a1c12'; g.beginPath(); g.moveTo(226, 184); g.lineTo(216, 214); g.lineTo(235, 214); g.fill(); }
@@ -2874,7 +2870,7 @@ function isleFrame(now, H){
   if (H[16]){ g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = .8; for (let i = 0; i < 4; i++){ const y = 122 + ((t * .03 + i * 14) % 52); g.beginPath(); g.moveTo(149.4 + i * 1.6, y); g.lineTo(149.4 + i * 1.6, y + 6); g.stroke(); } }
   if (H[18]){ const a = t * .0006; g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgba(255,240,190,.13)'; for (const s of [0, Math.PI]){ g.beginPath(); g.moveTo(373, 139.5); g.lineTo(373 + Math.cos(a + s) * 190, 139.5 + Math.sin(a + s) * 18 - 9); g.lineTo(373 + Math.cos(a + s) * 190, 139.5 + Math.sin(a + s) * 18 + 9); g.fill(); } g.globalCompositeOperation = 'source-over'; g.fillStyle = '#fff3c4'; g.fillRect(370, 137.6, 6, 3.6); }
   if (H[19]) isleFlame(148, 95, 22, t, 9);
-  if (H[20]){ const x = 236 + Math.sin(t * .0002) * 6, y = 170; g.fillStyle = '#14222b'; g.beginPath(); g.moveTo(x - 27, y); g.lineTo(x + 30, y); g.lineTo(x + 22, y + 8.5); g.lineTo(x - 20, y + 8.5); g.fill(); g.fillStyle = '#e8e2d2'; g.fillRect(x - 14, y - 8, 28, 8); g.fillStyle = '#c8412c'; g.fillRect(x - 2, y - 16, 6, 8); g.fillStyle = '#ffd36b'; for (let i = 0; i < 6; i++) g.fillRect(x - 12 + i * 4.5, y - 5.4, 2.2, 2.4);
+  if (H[20]){
     if (!reduced){ const T = now / 1500, k = Math.floor(T), u = T - k, R = rng(k + 5), fx0 = 60 + R() * 270, fy = 34 + R() * 46, col = ['#ff8a5a', '#ffd04a', '#7fe0c0', '#ff9ec0'][k % 4]; g.globalAlpha = Math.max(0, 1 - u) * .9; g.fillStyle = col; for (let i = 0; i < 22; i++){ const a = i / 22 * 6.283, q = 30 * (1 - Math.pow(1 - u, 3)) * (.75 + .25 * (i % 2)); g.beginPath(); g.arc(fx0 + Math.cos(a) * q, fy + Math.sin(a) * q + u * u * 9, 1.4, 0, 7); g.fill(); } g.globalAlpha = 1; } }
 }
 
