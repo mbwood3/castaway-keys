@@ -234,6 +234,7 @@ svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-l
 
     <div id="tab-path" class="tab">
       <div id="nextCard" class="next"></div>
+      <p id="previewHome" class="note" style="margin-top:14px" hidden>Preview copy: tap the keys on the screen to play. It can't listen to your piano here.</p>
       <div id="ready" hidden><h2 class="h">Songs you’re ready for</h2><div class="songs" id="readyList"></div></div>
       <h2 class="h">The path <small id="pathCount"></small></h2>
       <div id="trail"></div>
@@ -1042,7 +1043,7 @@ function syncControls(){
   const mm = $('menuMic');
   mm.dataset.on = String(on); mm.textContent = on ? 'Adjust listening' : cfg.tuned ? 'Turn on listening' : 'Set up listening';
   const mb = $('menuMidi'); mb.dataset.on = String(!!window.__midiOn); mb.textContent = window.__midiOn ? 'USB keyboard connected' : 'Connect by USB';
-  $('micPanel').hidden = PREVIEW; $('previewNote').hidden = !PREVIEW; micBtn.hidden = PREVIEW; $('tuneBtn').hidden = PREVIEW || usb;
+  $('micPanel').hidden = PREVIEW; $('previewNote').hidden = $('previewHome').hidden = !PREVIEW; micBtn.hidden = PREVIEW; $('tuneBtn').hidden = PREVIEW || usb;
   $('menuMicNote').textContent = usb ? `Reading your keys directly from ${window.__midiName || 'your keyboard'}. Both hands can be scored.`
     : on ? 'On. Play your real piano and the island hears you. Tapping the screen works too.'
     : 'Stand your phone on the piano’s music stand and let it hear you play. Until then, tap the keys on the screen.';
