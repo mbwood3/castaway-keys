@@ -142,16 +142,20 @@ svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-l
 .card p.say{font-size:17px;color:#dbe6ea}
 .card .meta{color:var(--ink);font-weight:800}.card .meta span{font-weight:600;color:#b9cad1}
 .card .crumb{color:var(--flame)}.card .gift{color:var(--ink)}
-.card .actions{display:flex;gap:8px;margin-top:2px;flex-wrap:wrap;position:sticky;bottom:calc(-1*var(--cp));padding:8px 0 var(--cp);margin-bottom:calc(-1*var(--cp));background:linear-gradient(transparent,#071724 30%)}
+.card .actions{display:flex;gap:8px;margin-top:2px;flex-wrap:wrap;position:sticky;bottom:calc(-1*var(--cp));padding:8px 0 var(--cp);margin-bottom:calc(-1*var(--cp));background:linear-gradient(transparent,#071724 26%)}
 .card .actions .primary{flex:1 0 auto}
+#resCard .actions .chip{flex:1 0 auto;padding:0 15px}#resCard .actions .primary{flex:2 0 auto}
 .mini{display:flex;flex-wrap:wrap;gap:8px}
 .seg{display:flex;border-radius:14px;background:#ffffff14;padding:3px}
 .seg button{flex:1;min-height:42px;border:0;border-radius:11px;background:none;font-weight:800;cursor:pointer}
+.seg button:disabled{opacity:.35}
 .seg button[aria-pressed=true]{background:var(--sand);color:#2a1d10}
 .kbmap{display:flex;flex-direction:column;gap:3px}
 .kbmap svg{width:100%;height:auto;display:block}
 .kbmap small,.keypic small{color:var(--muted);font-weight:700;font-size:13px;line-height:1.3}
-.bigstars{font-size:36px;color:#ffd36b;letter-spacing:4px;line-height:1}
+.reshead{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.card .reshead h3{font-size:27px}
+.bigstars{flex:none;font-size:27px;color:#ffd36b;letter-spacing:2px;line-height:1}.bigstars em{font-style:normal;color:#ffffff26}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .stat{background:#ffffff0f;border-radius:12px;padding:8px 4px;text-align:center}
 .stat b{display:block;font-size:20px;font-weight:900;font-variant-numeric:tabular-nums}
@@ -213,6 +217,7 @@ svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-l
   .handpic svg{height:26vh}.keypic{width:100%}.keypic svg{max-height:26vh}
   .lesson-foot{max-width:920px;padding-top:4px;padding-bottom:calc(8px + var(--sb)*.6)}.lesson-foot .chip,.lesson-foot .primary{min-height:46px}
 }
+@media (max-width:385px){ #waitBtn span{display:none} }
 @media (max-width:359px){ .row2 .chip:not(.ib){padding:0 11px;font-size:14px} .speed button{width:36px} }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -287,7 +292,7 @@ svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-l
     <div class="row2">
       <button id="startBtn" class="chip primary ib" type="button"></button>
       <button id="restartBtn" class="chip ib" type="button" aria-label="Start over"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7.5 7.5 0 1 0 2.4-5.5M7 2.5v4.4h4.4"/></svg></button>
-      <button id="waitBtn" class="chip toggle" type="button" aria-pressed="false">Wait for me</button>
+      <button id="waitBtn" class="chip toggle" type="button" aria-pressed="false" aria-label="Wait for me">Wait<span> for me</span></button>
       <div class="speed" role="group" aria-label="Speed"><button id="slower" type="button" aria-label="Slower">−</button><output id="speedVal">70%</output><button id="faster" type="button" aria-label="Faster">+</button></div>
     </div>
     <div id="more" hidden>
@@ -305,8 +310,8 @@ svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-l
         <p class="meta" id="introMeta"></p>
         <div id="handPick" class="seg" role="group" aria-label="Which hand" hidden></div>
         <p id="introTip"></p>
-        <div id="introMap" class="kbmap"></div>
         <p id="introFing" class="fing"></p>
+        <div id="introMap" class="kbmap"></div>
         <div class="actions">
           <button id="introStart" class="chip primary big" type="button">Play</button>
           <button id="introDemo" class="chip big" type="button">Hear it first</button>
@@ -530,7 +535,7 @@ const SONGS = [
    score:"C:.5 E:.5 G:.5 C':.5 E':.5 G:.5 C':.5 E':.5 C:.5 E:.5 G:.5 C':.5 E':.5 G:.5 C':.5 E':.5 | C:.5 D:.5 A:.5 D':.5 F':.5 A:.5 D':.5 F':.5 C:.5 D:.5 A:.5 D':.5 F':.5 A:.5 D':.5 F':.5 | B,:.5 D:.5 G:.5 D':.5 F':.5 G:.5 D':.5 F':.5 B,:.5 D:.5 G:.5 D':.5 F':.5 G:.5 D':.5 F':.5 | C:.5 E:.5 G:.5 C':.5 E':.5 G:.5 C':.5 E':.5 C:.5 E:.5 G:.5 C':.5 E':.5 G:.5 C':.5 E':2"}
 ];
 const CATS = [
-  {id:'xmas', name:'Christmas', note:'for the week that’s in it'},
+  {id:'xmas', name:'Christmas', note:'carols, all checked twice'},
   {id:'starter', name:'Island classics', note:'easy first songs'},
   {id:'weird', name:'Weird ones', note:'spooky, slinky, silly'},
   {id:'big', name:'Huge', note:'as dramatic as possible'},
@@ -586,8 +591,13 @@ const store = {
   get(k, d){ try { const v = localStorage.getItem('ckl:' + k); return v == null ? d : JSON.parse(v); } catch(e){ return d; } },
   set(k, v){ try { localStorage.setItem('ckl:' + k, JSON.stringify(v)); } catch(e){} }
 };
-const cfg = Object.assign({kb:'casio76', fingers:true, wait:false, input:'tap', tempo:0.7, latency:90, sens:85, boost:true, offset:0, tuned:false, v:2}, store.get('cfg', {}));
-if (cfg.v !== 2){ cfg.sens = 85; cfg.boost = true; cfg.v = 2; }
+const savedCfg = store.get('cfg', {});
+const cfg = Object.assign({kb:'casio76', fingers:true, wait:null, input:'tap', tempo:0.7, latency:90, sens:85, boost:true, offset:0, tuned:false}, savedCfg);
+if ((savedCfg.v || 1) < 3){            // settings from an older version of the app
+  if (!savedCfg.v || savedCfg.sens === 55){ cfg.sens = 85; cfg.boost = true; }
+  if (!savedCfg.wait) cfg.wait = null;  // never chosen: notes wait for you until the lesson on rhythm
+  cfg.v = 3;
+}
 const saveCfg = () => store.set('cfg', cfg);
 const KB = () => KEYBOARDS[cfg.kb] || KEYBOARDS.casio76;
 // octave shift that makes a song fit your keyboard (null = needs more keys)
@@ -613,7 +623,7 @@ function windowFor(notes){
    ===================================================================== */
 let ac = null, master = null, noiseBuf = null;
 function ensureAudio(){
-  try { if (navigator.audioSession && !Mic.on) navigator.audioSession.type = 'playback'; } catch(e){}
+  try { if (navigator.audioSession && !Mic.on && !Mic.starting) navigator.audioSession.type = 'playback'; } catch(e){}
   try {
     if (!ac){
       const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
@@ -704,8 +714,13 @@ const Mic = {
     const g = ctx.createGain(); g.gain.value = 4;
     src.connect(hp); hp.connect(lp); lp.connect(g); return g;
   },
-  async start(){
-    if (this.on) return true;
+  // starting takes a moment (the phone may be asking permission), so everyone who asks meanwhile gets the same promise
+  start(){
+    if (this.on) return Promise.resolve(true);
+    if (!this.starting) this.starting = this.open().finally(() => { this.starting = null; });
+    return this.starting;
+  },
+  async open(){
     if (!window.isSecureContext) throw new Error('insecure');
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('unsupported');
     ensureAudio();
@@ -713,6 +728,7 @@ const Mic = {
     // Boost (auto gain) lets the phone raise quiet, far-away sound; echo cancel / noise suppression stay off because they eat music.
     this.stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:cfg.boost !== false}});
     ensureAudio();
+    this.stream.getAudioTracks().forEach(t => { t.onended = () => { if (this.on) this.dropped(); }; });
     this.src = ac.createMediaStreamSource(this.stream);
     this.pre = this.chain(ac, this.src);
     this.reset(ac.sampleRate);
@@ -742,6 +758,8 @@ const Mic = {
     return true;
   },
   async restart(){ this.stop(); return this.start(); },
+  // the phone took the microphone away (a call, another app): try to get it back, otherwise say so
+  dropped(){ this.restart().then(syncControls).catch(() => { this.stop(); syncControls(); if (state && state.running){ state.running = false; updateStartBtn(); addPopup('Mic stopped', 'tap Mic off to turn it back on', cw / 2, G.hitY * 0.5, '#ffd36b', 1.4); } }); },
   stop(){
     try { this.stream && this.stream.getTracks().forEach(t => t.stop()); } catch(e){}
     try { if (this.node){ if (this.node.port) this.node.port.onmessage = null; this.node.onaudioprocess = null; this.node.disconnect(); } this.src && this.src.disconnect(); this.pre && this.pre.disconnect(); } catch(e){}
@@ -773,8 +791,11 @@ const Mic = {
     if (this.onNote) this.onNote(m, t0, conf);
   },
   // sure enough to act on? while people are talking, ask for more certainty
-  report(m, t0, p){
+  report(m, t0, p, flux){
     this.chatter = this.chatter * Math.exp(-(t0 - this.chatT) / 1500) + (p < 0.35 ? 1 : 0); this.chatT = t0;
+    // the same key again within half a second is often just the string wobbling, so it has to be clearer
+    const lastN = this.recent[this.recent.length - 1], again = lastN && t0 - lastN.t < 450 && Math.abs(lastN.m - m) < 0.5;
+    if (again && p < 0.66 && flux < 1.3) return;
     const need = this.SURE + 0.08 * Math.min(3, Math.max(0, this.chatter - 1));
     if (p >= need) this.emit(m, t0, p);
     else if (p >= 0.08 && this.onFaint) this.onFaint(m, t0, p);      // maybe a note: only counts if it is the one you were meant to play
@@ -854,7 +875,12 @@ const Mic = {
       if (lm !== r.m && lm >= this.LO && lm <= this.HI && this.S[lm] > 0.6 * r.s && this.also(r, lm) > 0.1) r.m = lm;
     }
     const q = this.traits(p.n0, Math.min(have, 0.052), r);
-    const p1 = this.judge(q, r, p.flux);
+    let p1 = this.judge(q, r, p.flux);
+    // nothing convincing in the leftovers, but the attack was sharp and the last key is still the loudest thing there: it was struck again
+    if (p1 < this.SURE && last && p.t0 - last.t < 900 && r.fresh < 0.12 && p.flux > 1.2){
+      const Y = this.Y, B = this.B, hi = Math.min(B.length - 3, Math.round(5600 / this.bin)); for (let k = 2; k < hi; k++) Y[k] = B[k];
+      const b2 = this.search(hi); if (b2 && Math.abs(b2.m + b2.off - last.m) < 0.6){ r.m = b2.m; r.off = b2.off; p1 = 0.7; }
+    }
     if (this.dbg) this.dbg({...r, ...q, p:p1, t0:p.t0, flux:p.flux});
     // two hands: was the other note the song is waiting for struck at the same moment?
     if (this.expect && this.expect.length && p1 >= 0.08) for (const m of this.expect){
@@ -862,7 +888,7 @@ const Mic = {
       const v = this.also(r, m);
       if (v > this.ALSO && this.onFaint) this.onFaint(m + (cfg.tuned ? cfg.offset : 0), p.t0, Math.min(p1, 0.39), true);
     }
-    this.report(r.m + r.off, p.t0, p1);
+    this.report(r.m + r.off, p.t0, p1, p.flux);
   },
   // small learned judge: 12 traits in, chance that a key was really struck out (weights from tests/listening/train.py)
   JUDGE:{mean:[1.45, 1.9, 0.146, 0.173, 2.19, 0.75, 1.28, -1.03, 0.482, 0.904, 1.01, -3.74],
@@ -948,6 +974,12 @@ const Mic = {
     }
     const fresh = er / (eb + 1e-12);
     if (fresh < 0.04) for (let k = 2; k < hi; k++) Y[k] = B[k];          // same key again while it still rings
+    const best = this.search(hi); if (best) best.fresh = fresh;
+    return best;
+  },
+  // the key whose overtones fit the spectrum in Y best
+  search(hi){
+    const Y = this.Y, bin = this.bin;
     // even out loud and quiet regions, so one booming overtone can't decide everything
     let tot = 0; const fl = this.floor * 0.05;
     for (let k = 2; k < hi; k++){ const v = Y[k] > fl ? Math.pow(Y[k] - fl, 0.6) : 0; Y[k] = v; tot += v; }
@@ -977,7 +1009,7 @@ const Mic = {
       S[m] = bs; if (!best || bs > best.s) best = {m, off:base + bo, s:bs};
     }
     if (!best || best.s <= 0) return null;
-    best.fresh = fresh; best.tot = tot;
+    best.tot = tot;
     return best;
   }
 };
@@ -1002,7 +1034,7 @@ const ICON = {
 
 function syncControls(){
   const s = state, fixed = s && s.opt.wait != null;
-  waitBtn.setAttribute('aria-pressed', String(s ? s.wait() : cfg.wait)); waitBtn.disabled = !!fixed; waitBtn.hidden = !!fixed && !s.wait();
+  waitBtn.setAttribute('aria-pressed', String(s ? s.wait() : waitPref())); waitBtn.hidden = !!fixed;
   $('fingBtn').setAttribute('aria-pressed', String(cfg.fingers));
   $('speedVal').textContent = Math.round((s ? s.tempo() : cfg.tempo) * 100) + '%';
   const on = Mic.on && cfg.input === 'mic', usb = midiIn();
@@ -1024,6 +1056,7 @@ function syncControls(){
    ===================================================================== */
 const LEAD = 4;
 let state = null;
+const waitPref = () => cfg.wait == null ? !isDone('long') : cfg.wait;
 const keyFx = new Map();
 const fx = m => { if (!keyFx.has(m)) keyFx.set(m, {down:false, press:-1e9, wrong:-1e9, hit:-1e9}); return keyFx.get(m); };
 const bps = () => state.song.bpm * state.tempo() / 60;
@@ -1046,7 +1079,11 @@ function fingerNotes(notes, left){
 }
 function fingerLine(notes, left){
   const N = notes.length; if (!N) return;
-  const pos = notes.map(n => left ? -kpos(n.midi) : kpos(n.midi)), blk = notes.map(n => isBlk(n.midi));
+  const pos = notes.map(n => left ? -kpos(n.midi) : kpos(n.midi)), blk = notes.map(n => isBlk(n.midi)), low = Math.min(...pos), wide = Math.max(...pos) - low;
+  // everything within five white keys: one finger per key and the hand never moves
+  if (!blk.includes(true) && wide <= 4){
+    const ms = notes.map(n => n.midi), a = Math.min(...ms), b = Math.max(...ms), home = pcOf(a) + b - a <= 7 ? (left ? -kpos(a - pcOf(a) + 7) : kpos(a - pcOf(a))) : low;      // inside C to G, keep the usual home fingers
+    notes.forEach((n, i) => { n.finger = 1 + pos[i] - home; }); cueLine(notes, pos); return; }
   const place = (i, f) => (blk[i] && f === 1 ? 3 : 0) + (blk[i] && f === 5 ? 1 : 0);
   // how awkward is moving from finger fa on note a to finger fb on note b?
   function trans(a, fa, b, fb){
@@ -1058,10 +1095,9 @@ function fingerLine(notes, left){
     else if (up && fd < 0){ if (fb === 1 && fa <= 4) c = 2.4 + Math.max(0, span - 2) * 1.5; else c = 14; }
     else if (!up && fd > 0){ if (fa === 1 && fb <= 4) c = 2.4 + Math.max(0, span - 2) * 1.5; else c = 14; }
     else {
-      const thumb = fa === 1 || fb === 1;
-      // a relaxed hand puts one finger on each white key; stretching or squeezing costs effort
-      const maxC = fdist + (thumb ? 1.5 : 0.5);
-      if (span > maxC) c += (span - maxC) * 2.4;
+      const thumb = fa === 1 || fb === 1, extra = span - fdist;
+      // a relaxed hand puts one finger on each white key; stretching or squeezing costs effort, though the thumb stretches more easily
+      if (extra > 0) c += thumb ? extra * 0.7 + Math.max(0, extra - 1.5) * 2 : Math.max(0, extra - 0.5) * 2.4;
       if (span < fdist) c += (fdist - span) * 1.6;
     }
     // or just lift the hand and move it (cheaper when there's time between notes)
@@ -1090,7 +1126,7 @@ function cueLine(notes, pos){
     const p = notes[i - 1], d = pos[i] - pos[i - 1], fa = p.finger, fb = n.finger;
     if (d === 0) continue;
     const fd = fb - fa, span = Math.abs(d);
-    if (fa === fb) n.cue = 'move';
+    if (fa === fb){ if (span > 0.6) n.cue = 'move'; }
     else if (d > 0 && fd < 0) n.cue = 'under';
     else if (d < 0 && fd > 0) n.cue = 'over';
     else if (span > Math.abs(fd) + ((fa === 1 || fb === 1) ? 1.5 : 0.5) + 1.01 || span < Math.abs(fd) - 1.01) n.cue = 'move';
@@ -1105,20 +1141,28 @@ const micIn = () => cfg.input === 'mic' && Mic.on;
 function newState(song, opt){
   opt = opt || {};
   const hands = song.lh ? (opt.hands || 'R') : 'R', parsed = songNotes(song, hands);
-  const sh = fitShift(parsed.notes) || 0;
-  let notes = parsed.notes.map(n => Object.assign({}, n, {midi:n.midi + sh, judged:null, played:false, wrongs:0, guide:false}));
+  const sh = fitShift(parsed.notes), kb = KB(), fold = m => { while (m < kb.lo) m += 12; while (m > kb.hi) m -= 12; return m; };   // doesn't fit your keys: move stray notes by an octave
+  let notes = parsed.notes.map(n => Object.assign({}, n, {midi:sh == null ? fold(n.midi) : n.midi + sh, judged:null, played:false, wrongs:0, guide:false}));
   const win = windowFor(notes); setWindow(win[0], win[1]);
-  fingerNotes(notes.filter(n => n.hand === 'R'), false); fingerNotes(notes.filter(n => n.hand === 'L'), true);
-  if (opt.fingers){ let k = 0; for (const n of notes) if (opt.fingers[k] != null) n.finger = opt.fingers[k++]; const mv = notes.filter(n => n.hand === notes[0].hand); cueLine(mv, mv.map(n => mv[0].hand === 'L' ? -kpos(n.midi) : kpos(n.midi))); }
-  const cut = opt.section, cues = new Map(notes.map(n => [n, n.cue]));
+  const setFingers = list => {
+    fingerNotes(list.filter(n => n.hand === 'R'), false); fingerNotes(list.filter(n => n.hand === 'L'), true);
+    if (opt.fingers){                                 // written-in fingers (for the melody, when both hands play). A minus sign means: move the hand here
+      const F = opt.fingers, one = hands === 'B' ? list.filter(n => n.hand === 'R') : list, L = one[0].hand === 'L';
+      one.forEach((n, i) => { if (F[i]) n.finger = Math.abs(F[i]); }); cueLine(one, one.map(n => L ? -kpos(n.midi) : kpos(n.midi))); one.forEach((n, i) => { if (F[i] < 0) n.cue = 'move'; });
+    }
+  };
+  const cut = opt.section;
+  if (!cut || opt.loop) setFingers(notes);          // a practice loop keeps the fingers of the whole song
   if (cut){
     notes = notes.filter(n => n.bar >= cut.from && n.bar <= cut.to);
+    if (!opt.loop) setFingers(notes);
     const shift = parsed.barAt[cut.from - 1] || 0;
     notes.forEach(n => n.start -= shift);
-    for (const h of 'RL'){ const f = notes.find(n => n.hand === h); if (f && cues.get(f) == null) f.cue = 'start'; }
+    for (const h of 'RL'){ const f = notes.find(n => n.hand === h); if (f && f.cue == null) f.cue = 'start'; }
   }
   // who gets scored?
-  if (hands === 'B' && !midiIn() && !opt.turns) notes.forEach(n => { if (n.hand === 'L') n.guide = true; });
+  if (opt.score) notes.forEach(n => { if (n.hand !== opt.score) n.guide = true; });
+  else if (hands === 'B' && !midiIn() && !opt.turns) notes.forEach(n => { if (n.hand === 'L') n.guide = true; });
   // two keys struck together: the mic (or one tap) only has to catch one of them
   if (!midiIn()){
     const at = new Map();
@@ -1126,8 +1170,8 @@ function newState(song, opt){
   }
   const lead = opt.loop ? 2 : LEAD, wait = opt.wait, tempo = opt.tempo;
   return {
-    song, opt, hands, notes, play:notes.filter(n => !n.guide), bars:parsed.bars, barAt:parsed.barAt, section:cut || null, pass:1, shift:sh,
-    wait:() => wait == null ? cfg.wait : wait, tempo:() => tempo == null ? cfg.tempo : tempo,
+    song, opt, hands, notes, play:notes.filter(n => !n.guide), bars:parsed.bars, barAt:parsed.barAt, section:cut || null, pass:1,
+    wait:() => wait == null ? waitPref() : wait, tempo:() => tempo == null ? cfg.tempo : tempo,
     t:-lead, lead, running:false, started:false, finished:false, demo:false, ni:0, waiting:false,
     end:notes.length ? Math.max(...notes.map(n => n.start + n.dur)) : 0,
     score:0, shown:0, streak:0, maxStreak:0, mult:1, fire:false, fireNotes:0,
@@ -1157,12 +1201,17 @@ function reset(autoStart){
 }
 function begin(demo){
   ensureAudio(); keepAwake(true);
-  const s = state; if (!s) return;
-  if (s.started){ const {song, opt} = s; state = null; openSong(song, opt); }
-  state.demo = !!demo; state.started = true; state.running = true;
-  intro.hidden = true; results.hidden = true; $('more').hidden = true;
-  if (!demo && cfg.input === 'mic' && cfg.tuned && !Mic.on) Mic.start().then(syncControls).catch(() => {});
-  updateStartBtn();
+  let s = state; if (!s) return;
+  if (s.started){ const {song, opt} = s; state = null; openSong(song, opt); s = state; }
+  const go = () => {
+    if (state !== s) return;
+    s.demo = !!demo; s.started = true; s.running = true;
+    intro.hidden = true; results.hidden = true; $('more').hidden = true;
+    syncControls(); updateStartBtn();
+  };
+  // get the microphone first: the song shouldn't start while the phone is still asking for permission
+  if (!demo && cfg.input === 'mic' && cfg.tuned && !Mic.on){ $('introStart').textContent = 'Starting the mic…'; Mic.start().then(go).catch(err => { if (state === s){ $('introStart').textContent = 'Play'; openSetup(err); } }); }
+  else go();
 }
 function updateStartBtn(){
   const s = state, run = s && s.running && !s.finished;
@@ -1172,7 +1221,7 @@ function updateStartBtn(){
 function toggleRun(){
   ensureAudio();
   const s = state; if (!s) return;
-  if (s.finished || (s.started && s.demo && !s.running)){ reset(true); return; }
+  if (s.finished){ reset(true); return; }
   if (!s.started){ begin(false); return; }
   s.running = !s.running; updateStartBtn();
 }
@@ -1216,7 +1265,7 @@ function update(dt){
   // the app plays your left hand for you when you tap the melody on the screen
   for (const n of s.notes){
     if (n.start > s.t + 0.001) break;
-    if (n.guide && !n.mate && !n.played && !(s.waiting && n.start >= s.t - 0.001)){ n.played = true; if (cfg.input === 'tap'){ playTone(n.midi, n.dur / B, 0.5); fx(n.midi).press = performance.now(); } }
+    if (n.guide && !n.mate && !n.played && !(s.waiting && n.start >= s.t - 0.001)){ n.played = true; if (!micIn() && !midiIn()){ playTone(n.midi, n.dur / B, 0.5); fx(n.midi).press = performance.now(); } }
   }
   if (micIn()){
     const due = s.wait() ? s.play.slice(s.ni, s.ni + 1) : s.play.filter(n => !n.judged && Math.abs(n.start - s.t + cfg.latency / 1000 * B) < 0.6);
@@ -1230,16 +1279,20 @@ function played(p){
   const s = state;
   if (!s || !s.running || s.finished || s.demo) return;
   // a left-hand guide note you played is never a mistake
+  // the mic can hear one long note twice. The key you just played, again and far too soon, isn't a new note
+  const L = s.lastHit, echo = p.src === 'mic' && L && p.pc === L.pc && p.when - L.when < 450;
   const isGuide = tAt => s.notes.some(n => n.guide && pcOf(n.midi) === p.pc && tAt >= n.start - 0.6 && tAt <= n.start + n.dur + 0.3);
   if (s.wait()){
     if (s.t < -0.4) return;
-    const n = s.play[s.ni]; if (!n) return;
-    if (n.start - s.t > 1.5) return;
-    if (fits(p, n)){
-      hitNote(n, null, p); s.ni++;
-      if (s.t < n.start) s.t = n.start;
-      s.waiting = false;
-    } else if (!p.faint && !isGuide(s.t) && (p.src !== 'mic' || p.conf >= WRONG_SURE)) wrongNote(n, p);
+    const first = s.play[s.ni]; if (!first) return;
+    const n = s.play.slice(s.ni, s.ni + 5).find(q => !q.judged && q.start - first.start < 0.02 && fits(p, q)) || first;      // keys struck together may arrive in any order
+    if (echo && (!fits(p, n) || n.start - s.t > 0.6 * (n.start - L.start))) return;
+    if (fits(p, n)){                                                        // right key: it counts even if you're early
+      hitNote(n, null, p); if (s.t < n.start) s.t = n.start;
+      while (s.play[s.ni] && s.play[s.ni].judged) s.ni++;
+      if (!(s.play[s.ni] && s.play[s.ni].start - n.start < 0.02)) s.waiting = false;
+    } else if (first.start - s.t > 1.5) return;
+    else if (!p.faint && !isGuide(s.t) && (p.src !== 'mic' || p.conf >= WRONG_SURE)) wrongNote(n, p);
     return;
   }
   const B = bps(), W = winBeats();
@@ -1252,13 +1305,14 @@ function played(p){
     if (dd <= W && fits(p, n) && dd < bd){ best = n; bd = dd; }
   }
   if (best){ hitNote(best, (tAt - best.start) / B, p); return; }
-  if (p.faint || isGuide(tAt)) return;
+  if (p.faint || echo || isGuide(tAt)) return;
   const near = s.play.find(n => !n.judged && Math.abs(n.start - tAt) <= W);
   if (near && (p.src !== 'mic' || p.conf >= WRONG_SURE)) wrongNote(near, p);
 }
 const WRONG_SURE = 0.75;      // the mic must be this certain before it calls a note wrong
 function hitNote(n, dSec, p){
   const s = state;
+  s.lastHit = {pc:pcOf(p.midi != null ? p.midi : n.midi), when:p.when, start:n.start};
   n.judged = 'hit'; (n.mates || []).forEach(m => { m.judged = 'hit'; });
   let grade, pts, tag = '';
   if (dSec == null){ grade = n.wrongs ? 'good' : 'perfect'; pts = n.wrongs ? 60 : 100; }
@@ -1346,7 +1400,7 @@ function finishPass(){
   if (s.opt.loop){
     const clean = s.passErr === 0 && s.passHits > 0;
     let msg = clean ? 'Clean pass!' : 'Again!';
-    if (clean && cfg.tempo < 1.3){ cfg.tempo = Math.min(1.3, +(cfg.tempo + 0.05).toFixed(2)); saveCfg(); syncControls(); msg = `Clean! Speed ${Math.round(cfg.tempo * 100)}%`; }
+    if (clean && s.tempo() < 1.3){ setTempo(.05); msg = `Clean! Speed ${Math.round(s.tempo() * 100)}%`; }
     addPopup(msg, `pass ${s.pass} done`, cw / 2, G.hitY * 0.45, clean ? '#bff5d8' : '#ecd9aa', 1.6);
     s.pass++; s.passHits = 0; s.passErr = 0; s.ni = 0; s.t = -2;
     s.notes.forEach(n => { n.judged = null; n.played = false; n.wrongs = 0; });
@@ -1390,18 +1444,17 @@ function showResults(){
   // a sensible next thing to try
   let next = null;
   if (s.song.lh && stars >= 2){
-    if (s.hands === 'R' && !((best[s.song.id + ':L'] || {}).stars >= 2)) next = ['Now the left hand', () => { state = null; openSong(s.song, {hands:'L'}); }];
-    else if (s.hands !== 'B') next = ['Put both hands together', () => { state = null; openSong(s.song, {hands:'B'}); }];
+    if (s.hands === 'R' && !((best[s.song.id + ':L'] || {}).stars >= 2)) next = ['Left hand next', () => { state = null; openSong(s.song, {hands:'L'}); }];
+    else if (s.hands !== 'B') next = ['Both hands next', () => { state = null; openSong(s.song, {hands:'B'}); }];
   }
   const statCells = wait
     ? [['Right', hits], ['Wrong', c.wrong], ['Streak', s.maxStreak], ['Accuracy', Math.round(acc * 100) + '%']]
     : [['Perfect', c.perfect], ['Good', c.good + c.ok], ['Miss', c.miss], ['Wrong', c.wrong]];
   $('resCard').innerHTML = `
-    <div class="bigstars" role="img" aria-label="${stars} of 3 stars">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</div>
-    <h3>${titles[stars]}</h3>
+    <div class="reshead"><h3>${titles[stars]}</h3><div class="bigstars" role="img" aria-label="${stars} of 3 stars">${'★'.repeat(stars)}<em>${'★'.repeat(3 - stars)}</em></div></div>
     <div class="scoreline"><b>${s.score.toLocaleString()}</b><span>${newBest ? 'new best!' : 'best ' + prev.score.toLocaleString()} · ${Math.round(acc * 100)}% · ${Math.round(s.tempo() * 100)}% speed</span></div>
-    <div class="stats">${statCells.map(([k,v]) => `<div class="stat"><b>${v}</b><span>${k}</span></div>`).join('')}</div>
     <div class="fb">${fb.map(([cls, t]) => `<div class="${cls}">${t}</div>`).join('')}</div>
+    <div class="stats">${statCells.map(([k,v]) => `<div class="stat"><b>${v}</b><span>${k}</span></div>`).join('')}</div>
     <div class="actions">
       ${next ? `<button class="chip primary big" type="button" id="nextBtn">${next[0]}</button>` : ''}
       <button class="chip ${next ? '' : 'primary'} big" type="button" id="againBtn">Again</button>
@@ -1411,7 +1464,7 @@ function showResults(){
   if (next) $('nextBtn').onclick = next[1];
   $('againBtn').onclick = () => reset(true);
   $('resSongs').onclick = () => toMenu('songs');
-  if (trouble) $('practiceBtn').onclick = () => { const o = Object.assign({}, s.opt, {section:trouble, loop:true}); state = null; openSong(s.song, o); begin(false); };
+  if (trouble) $('practiceBtn').onclick = () => { const o = Object.assign({}, s.opt, {section:trouble, loop:true, tempo:s.tempo()}); state = null; openSong(s.song, o); begin(false); };
   results.hidden = false; $('resCard').scrollTop = 0;
 }
 
@@ -1479,7 +1532,7 @@ function layout(){
     torches.push({d, x0:-G.U * 0.95, pair:3 - i, seed:i * 1.7 + 0.3, lit:false, lv:0});
     torches.push({d, x0:cw + G.U * 0.95, pair:3 - i, seed:i * 2.3 + 1.1, lit:false, lv:0});
   });
-  intro.style.bottom = kbH + 'px'; results.style.bottom = kbH + 'px';
+  intro.style.bottom = results.style.bottom = wide ? '0' : kbH + 'px';
   buildBg(); buildKeys();
 }
 function sc(d){ return G.f / (G.f + Math.max(d, -1.2)); }
@@ -2044,17 +2097,17 @@ function drawHUD(now){
   }
   // hand diagrams + move-your-hand cues
   if (cfg.fingers && i >= 0 && i < s.play.length){
-    const n = s.play[i], sz = clamp(G.hitY * 0.17, 40, 68), bank = 1 - 2 * (sz * 1.24 + 14) / cw, hy = Math.max(below - 4, G.yV + bank * (G.hitY - G.yV) - sz * 1.3);   // up on the sand, clear of the water
-    const L = n.hand === 'L' ? n : s.hands === 'B' ? s.notes.find(q => q.hand === 'L' && q.start + q.dur > s.t + 0.05) : null, R = n.hand === 'R' ? n : null;
-    if (L || s.hands === 'L') drawHand(12 + sz * 0.12, hy, sz, L && L.finger, L ? colorOf(L.midi) : '#888', true);
-    if (R || s.hands !== 'L') drawHand(s.hands === 'B' ? cw - sz * 1.12 - 12 : 12 + sz * 0.12, hy, sz, R && R.finger, R ? colorOf(R.midi) : '#888', false);
+    const n = s.play[i], sz = clamp(G.hitY * 0.17, 40, 68), bank = 1 - 2 * (sz * 1.24 + 14) / cw, hy = Math.max(below, G.yV + bank * (G.hitY - G.yV) - sz * 1.3);   // up on the sand, clear of the water
     const ahead = n.start - s.t, cn = s.play.slice(i, i + 3).find(m => m.cue && m.start - s.t < 2.2), txt = cn && cueText(cn);
     if (txt && ahead < 2.2){
       ctx.font = '900 15px Nunito, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       const tw = Math.min(cw - 16, ctx.measureText(txt).width + 26), y = below + 14;
       ctx.fillStyle = 'rgba(255,148,54,.96)'; rr(ctx, (cw - tw) / 2, y - 15, tw, 30, 15); ctx.fill();
-      ctx.fillStyle = '#2b1405'; ctx.fillText(txt, cw / 2, y + 1, tw - 14); below = y + 24;
+      ctx.fillStyle = '#2b1405'; ctx.fillText(txt, cw / 2, y + 1, tw - 14); below = y + 20;
     }
+    const L = n.hand === 'L' ? n : s.hands === 'B' ? s.notes.find(q => q.hand === 'L' && q.start + q.dur > s.t + 0.05) : null, R = n.hand === 'R' ? n : null;
+    if (L || s.hands === 'L') drawHand(12 + sz * 0.12, Math.max(hy, below), sz, L && L.finger, L ? colorOf(L.midi) : '#888', true);
+    if (R || s.hands !== 'L') drawHand(s.hands === 'B' ? cw - sz * 1.12 - 12 : 12 + sz * 0.12, Math.max(hy, below), sz, R && R.finger, R ? colorOf(R.midi) : '#888', false);
   }
   // center messages
   if (s.started && !s.finished){
@@ -2180,17 +2233,18 @@ function draw(now, dt){
   drawHUD(now);
 }
 
-let last = performance.now(), slow = 0, framesSeen = 0, isleAt = 0;
+let last = performance.now(), slow = 0, work = 0,      // Low Power Mode holds every page at 30 frames a second; that isn't a struggling phone
+    framesSeen = 0, isleAt = 0;
 function frame(now){
-  const raw = now - last, dt = Math.min(0.05, raw / 1000); last = now;
+  const t0 = performance.now(), raw = now - last, dt = Math.min(0.05, raw / 1000); last = now;
   if (setupOpen) setupTick();
   if (!play.hidden && G && bg){
     update(dt); updateTorches(dt, now); stepParticles(dt);
     flash *= Math.pow(0.02, dt); shake *= Math.pow(0.004, dt);
     draw(now, dt);
     // can't keep up? trade a little sharpness for smoothness
-    if (state && state.running && raw < 200){ framesSeen++; slow = lerp(slow, raw, 0.03); if (framesSeen > 90 && slow > 24 && dprCap > 1.1){ dprCap = dprCap > 1.6 ? 1.5 : 1.1; partCap = 220; framesSeen = 0; slow = 16; layout(); } }
-  } else if (!menu.hidden && !document.hidden && now - isleAt > 45 && isleBg && $('menu').scrollTop < 320){ isleAt = now; if (!reduced) isleFrame(now, isleN); }
+    if (state && state.running && raw < 200){ framesSeen++; slow = lerp(slow, raw, 0.03); work = lerp(work, performance.now() - t0, 0.03); if (framesSeen > 90 && slow > 24 && !(Math.abs(slow - 33.3) < 2.5 && work < 9) && dprCap > 1.1){ dprCap = dprCap > 1.6 ? 1.5 : 1.1; partCap = 220; framesSeen = 0; slow = 16; layout(); } }
+  } else if (!menu.hidden && !document.hidden && now - isleAt > 45 && isleBg && $('menu').scrollTop < 320){ isleAt = now; if (!reduced) isleFrame(now, isleH); }
   requestAnimationFrame(frame);
 }
 
@@ -2225,7 +2279,7 @@ const heardKey = (m, t0, conf, faint) => {
   const mr = Math.round(m - cfg.offset);
   played({pc:pcOf(mr), midi:mr, when:t0 - cfg.latency, src:'mic', conf, faint});
 };
-Mic.onNote = (m, t0, conf) => { if (setupOpen) setupNote(m); else heardKey(m, t0, conf, false); };
+Mic.onNote = (m, t0, conf) => { if (setupOpen) setupNote(m, conf); else heardKey(m, t0, conf, false); };
 // something faint that might be a note: it can only ever count as the note you were meant to play
 Mic.onFaint = (m, t0, conf) => heardKey(m, t0, conf, true);
 
@@ -2238,7 +2292,10 @@ $('backBtn').addEventListener('click', () => toMenu(state && state.opt.lesson ? 
 $('lessonBack').addEventListener('click', () => toMenu('path'));
 $('moreBtn').addEventListener('click', () => { const m = $('more'); m.hidden = !m.hidden; $('moreBtn').setAttribute('aria-expanded', String(!m.hidden)); });
 $('tuneBtn').addEventListener('click', () => { $('more').hidden = true; openSetup(); });
-waitBtn.addEventListener('click', () => { if (state && state.opt.wait != null) return; cfg.wait = !cfg.wait; saveCfg(); syncControls(); if (state) reset(false); });
+waitBtn.addEventListener('click', () => { if (state && state.opt.wait != null) return; cfg.wait = !waitPref(); saveCfg(); syncControls(); const s = state; if (!s) return;
+  if (!s.started){ showIntro(); return; }
+  s.waiting = false; if (cfg.wait){ s.ni = s.play.findIndex(n => !n.judged && n.start >= s.t - 0.3); if (s.ni < 0) s.ni = s.play.length; }        // switch over without losing your place
+});
 $('fingBtn').addEventListener('click', () => { cfg.fingers = !cfg.fingers; saveCfg(); syncControls(); });
 const setTempo = d => { if (state && state.opt.tempo != null){ state.opt.tempo = clamp(+(state.opt.tempo + d).toFixed(2), .4, 1.3); const t = state.opt.tempo; state.tempo = () => t; } else { cfg.tempo = clamp(+(cfg.tempo + d).toFixed(2), .4, 1.3); saveCfg(); } syncControls(); };
 $('slower').addEventListener('click', () => setTempo(-.05)); $('faster').addEventListener('click', () => setTempo(.05));
@@ -2248,7 +2305,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden){ if (state && state.running){ state.running = false; updateStartBtn(); } return; }
   // coming back after a call or a locked screen: iPhones may have paused the sound or dropped the mic
   if (ac && ac.state !== 'running') ac.resume().catch(() => {});
-  if (Mic.on && Mic.stream && Mic.stream.getAudioTracks().some(t => t.readyState === 'ended')) Mic.restart().then(syncControls).catch(() => { Mic.stop(); syncControls(); });
+  if (Mic.on && Mic.stream && Mic.stream.getAudioTracks().some(t => t.readyState === 'ended')) Mic.dropped();
   if (!play.hidden) keepAwake(true);
 });
 
@@ -2259,13 +2316,14 @@ let setupOpen = false, setupStep = 0, quietSamples = [], quietUntil = 0, tuneHit
 const setupClosed = () => !setupOpen;
 const TUNE = [60, 64, 67];
 function setSteps(n){ document.querySelectorAll('.steps span').forEach((el, i) => el.classList.toggle('on', i < n)); }
-function openSetup(){
+function openSetup(err){
   ensureAudio();
   if (state && state.running){ state.running = false; updateStartBtn(); }
   setupOpen = true; $('setup').hidden = false;
   $('sens').value = cfg.sens; $('lat').value = cfg.latency; syncAdv();
   if (Mic.on && cfg.tuned){ setupStep = 9; renderSetup(); }
   else { setupStep = 0; renderSetup(); }
+  if (err && err.name) micProblem(err);
 }
 function closeSetup(){ setupOpen = false; $('setup').hidden = true; syncControls(); }
 function renderSetup(){
@@ -2275,8 +2333,8 @@ function renderSetup(){
   go.hidden = false;
   if (setupStep === 0){
     setSteps(0);
-    msg.innerHTML = 'Stand your phone on the piano’s music stand. When you tap below, Safari asks to use the microphone. Tap <strong>Allow</strong>.';
-    go.textContent = 'Allow microphone';
+    msg.innerHTML = cfg.tuned ? 'Stand your phone on the piano’s music stand and turn the microphone on. It remembers how your piano is tuned.' : 'Stand your phone on the piano’s music stand. When you tap below, Safari asks to use the microphone. Tap <strong>Allow</strong>.';
+    go.textContent = cfg.tuned ? 'Turn on the mic' : 'Allow microphone';
   } else if (setupStep === 1){
     setSteps(1); msg.innerHTML = '<strong>Stay quiet for a second…</strong> measuring the room.'; go.hidden = true;
   } else if (setupStep >= 2 && setupStep <= 4){
@@ -2289,7 +2347,8 @@ function renderSetup(){
     const cents = Math.round(((cfg.offset % 12 + 18) % 12 - 6) * 100);
     msg.innerHTML = setupStep === 9
       ? `<strong>Listening is on.</strong> Play any key and watch the box light up with its letter. Adjust sensitivity if it misses notes or picks up noise.`
-      : `<strong>Tuned!</strong> ${cfg.tuned ? `Your piano is ${Math.abs(cents) < 8 ? 'right in tune' : `${Math.abs(cents)} cents ${cents > 0 ? 'sharp' : 'flat'}`}, and the app now matches it.` : 'Skipped tuning.'} Play a few keys to test, then go.`;
+      : skipped ? '<strong>Tuning skipped.</strong> You can do it any time from Setup. Play a few keys to test, then go.'
+      : `<strong>Tuned!</strong> Your piano is ${Math.abs(cents) < 8 ? 'right in tune' : `${Math.abs(cents)} cents ${cents > 0 ? 'sharp' : 'flat'}`}, and the app now matches it. Play a few keys to test, then go.`;
     go.textContent = "Let's play";
   }
 }
@@ -2299,26 +2358,29 @@ function syncAdv(){
 }
 $('sens').addEventListener('input', e => { cfg.sens = +e.target.value; saveCfg(); syncAdv(); });
 $('lat').addEventListener('input', e => { cfg.latency = +e.target.value; saveCfg(); syncAdv(); });
+function micProblem(err){
+  const name = err && (err.name || err.message);
+  $('setupMsg').innerHTML = name === 'insecure' || (err && err.message === 'insecure')
+    ? 'The microphone only works from the <strong>https://</strong> link. Open the website address directly.'
+    : name === 'NotAllowedError'
+      ? 'The microphone is blocked. In Safari, tap the button at the left of the address bar, then <strong>Website Settings</strong>, then set <strong>Microphone</strong> to <strong>Allow</strong>. If you added the app to your Home Screen, close it and open it again.'
+      : 'Could not start the microphone on this device. You can still play by tapping the keys on the screen.';
+}
 $('setupGo').addEventListener('click', async () => {
   if (setupStep === 0){
     try {
       await Mic.start();
       cfg.input = 'mic'; saveCfg(); syncControls();
+      if (cfg.tuned){ setupStep = 9; renderSetup(); return; }        // already tuned to your piano
       setupStep = 1; quietSamples = []; quietUntil = performance.now() + 1300; renderSetup();
-    } catch(err){
-      const name = err && (err.name || err.message);
-      $('setupMsg').innerHTML = name === 'insecure'
-        ? 'The microphone only works from the <strong>https://</strong> link. Open the GitHub Pages address directly.'
-        : name === 'NotAllowedError'
-          ? 'The microphone was blocked. In Safari, tap <strong>aA</strong> in the address bar → <strong>Website Settings</strong> → <strong>Microphone: Allow</strong>, then try again.'
-          : 'Could not start the microphone on this device. You can still play by tapping the screen keys.';
-    }
+    } catch(err){ micProblem(err); }
   } else if (setupStep === 5 || setupStep === 9){
     closeSetup();
     if (state && !state.started) { /* stay on intro */ }
   }
 });
-$('setupSkip').addEventListener('click', () => { cfg.tuned = true; cfg.offset = 0; saveCfg(); setupStep = 5; renderSetup(); });
+let skipped = false;
+$('setupSkip').addEventListener('click', () => { if (!cfg.tuned) cfg.offset = 0; cfg.tuned = true; skipped = true; saveCfg(); setupStep = 5; renderSetup(); });
 $('setupClose').addEventListener('click', () => {
   if (setupStep >= 1 && setupStep <= 4 && !cfg.tuned){ Mic.stop(); cfg.input = 'tap'; saveCfg(); }
   if (setupStep === 9 && Mic.on && cfg.input === 'mic'){ /* keep listening */ }
@@ -2358,12 +2420,16 @@ function setupTick(){
     hd.textContent = letterOf(m); hd.style.background = colorOf(m); hd.style.color = darkText(m) ? '#2a1a05' : '#fff';
   } else { hd.textContent = '–'; hd.style.background = ''; hd.style.color = ''; }
 }
-function setupNote(m){
-  if (setupStep < 2 || setupStep > 4) return;
+let oddOne = null;
+function setupNote(m, conf){
+  if (setupStep < 2 || setupStep > 4 || conf < 0.5) return;
   const want = TUNE[setupStep - 2];
   let delta = m - want;
   delta = ((delta % 12) + 18) % 12 - 6; // nearest equivalent, octave-agnostic
-  tuneHits.push(delta);
+  // a voice or the TV can sound like a note. Unless it's close to the key we asked for, it has to happen twice the same way (a toy piano may really be that far out)
+  const expect = tuneHits.length ? tuneHits[tuneHits.length - 1] : 0;
+  if (Math.abs(delta - expect) > 0.7 && !(oddOne != null && Math.abs(delta - oddOne) < 0.35 && !tuneHits.length)){ oddOne = delta; return; }
+  oddOne = null; tuneHits.push(delta);
   const pk = () => { tunePeaks.push(tunePeak); tunePeak = 0; };
   if (setupStep < 4){ setTimeout(pk, 200); setupStep++; renderSetup(); return; }
   const spread = Math.max(...tuneHits) - Math.min(...tuneHits);
@@ -2373,7 +2439,7 @@ function setupNote(m){
     return;
   }
   const off = tuneHits.slice().sort((a,b) => a - b)[1];
-  cfg.offset = off; cfg.tuned = true; saveCfg();
+  cfg.offset = off; cfg.tuned = true; skipped = false; saveCfg();
   setTimeout(() => {
     pk();
     const peaks = tunePeaks.filter(v => v > 0);
@@ -2397,118 +2463,118 @@ const UNITS = [
   {id:'signal', name:'Signal fire', note:'both hands'}
 ];
 const LESSONS = [
-  {id:'c', unit:'ashore', name:'Find middle C', mins:5, gift:'a campfire', opens:['shave', 'hcb'], win:'That was the opening of Also Sprach Zarathustra. Three notes, whole universe.', steps:[
+  {id:'c', unit:'ashore', name:'Find middle C', mins:5, gift:'a campfire', opens:[], win:'That was the opening of Also Sprach Zarathustra. Three notes, whole universe.', steps:[
     {t:'card', h:'Look at the black keys', p:'They come in groups of <b>two</b> and <b>three</b>, all the way up. That pattern is your map.<br><br><b>C is the white key just left of every group of two.</b> The red ones up there are all Cs. Find a few on your own keyboard.', keys:[48, 60, 72]},
     {t:'play', h:'Play three different Cs', p:'Start low, then middle, then high. Take as long as you like. The notes wait for you.', score:"C,:2 C:2 C':2 | C':2 C:2 C,:2", toy:"C:2 C':2 C'':2 | C'':2 C':2 C:2", strict:true, fingers:[2,2,2,2,2,2]},
-    {t:'card', h:'This one is middle C', p:'It’s {middleC}. On this screen it always has a <b>white outline</b>. Rest your right thumb on it.', keys:[60]},
+    {t:'card', h:'This one is middle C', p:'It’s {middleC}. On this screen it always has a <b>white outline</b>. Rest your right thumb on it.{cNumbers}', keys:[60]},
     {t:'play', h:'Middle C with your thumb', p:'Keep your wrist loose and let the weight of your arm press the key.', score:"C:2 C:2 | C C C:2", strict:true, fingers:[1,1,1,1,1]},
     {t:'song', h:'Your first real tune', p:'Low C, then G, then the C above. G sits between the first and second of the three black keys. Play it <b>big</b>.', name:'Also Sprach Zarathustra', by:'Richard Strauss, 1896', score:"C:2 G:2 | C':4 | C:2 G:2 | C':4", bpm:76, fingers:[1,4,5,1,4,5], pass:.6}
   ]},
-  {id:'cde', unit:'ashore', name:'Three fingers', mins:5, gift:'a signpost', opens:['hcb', 'mary'], win:'Hot Cross Buns, start to finish. Your first complete song.', steps:[
+  {id:'cde', unit:'ashore', name:'Three fingers', mins:5, gift:'a signpost', opens:['hcb'], win:'Hot Cross Buns, start to finish. Your first complete song.', steps:[
     {t:'card', h:'Your fingers have numbers', p:'Thumb is <b>1</b>, pointer <b>2</b>, middle <b>3</b>, ring <b>4</b>, pinky <b>5</b>. The white dots on the notes tell you which one to use.', hand:'R', keys:[60, 62, 64]},
     {t:'play', h:'Walk up and back', p:'1 on C, 2 on D, 3 on E. One finger per key, and keep them resting on the keys.', score:"C D E:2 | E D C:2 | C D E:2 | E D C:2"},
     {t:'play', h:'Mix it up', p:'Same three keys, different order. Look at the notes, not your hand.', score:"C E D:2 | E D C:2 | D E D C | E:2 C:2"},
     {t:'song', h:'Hot Cross Buns', p:'The whole song is just these three keys.', song:'hcb', pass:.7}
   ]},
-  {id:'five', unit:'ashore', name:'Five-finger home', mins:6, gift:'a second palm tree', opens:['ode', 'mary', 'mahler'], win:'That’s Beethoven. You’ve been playing for about fifteen minutes.', steps:[
+  {id:'five', unit:'ashore', name:'Five-finger home', mins:6, gift:'a second palm tree', opens:['mary', 'hcb'], win:'That’s Beethoven. You’ve been playing for about fifteen minutes.', steps:[
     {t:'card', h:'One key for every finger', p:'Put your thumb on C and let the other fingers land on D, E, F and G. This is <b>home</b>. Lots of tunes never leave it.', hand:'R', keys:FIVE},
     {t:'play', h:'Climb to your pinky', p:'The ring finger and pinky are weak at first. That’s normal. Go slowly.', score:"C D E F | G:2 G:2 | G F E D | C:4"},
     {t:'play', h:'Up and over', p:'No stopping at the top this time.', score:"C D E F | G F E D | C D E F | G:2 C:2"},
     {t:'song', h:'Ode to Joy, first half', p:'Starts on E with your middle finger. Your hand stays home the whole time.', song:'ode', section:{from:1, to:4}, pass:.7}
   ]},
-  {id:'steps', unit:'camp', name:'Steps', mins:6, gift:'a tent', opens:['ode', 'kalinka'], win:'All of Ode to Joy, with nothing left out.', steps:[
+  {id:'steps', unit:'camp', name:'Steps', mins:6, gift:'a tent', opens:['mary', 'ode'], win:'The tune everybody knows, from start to finish.', steps:[
     {t:'card', h:'Next-door notes', p:'A <b>step</b> goes to the very next white key, so it’s always the very next finger. When you see two notes side by side on the water, just roll to the next finger.', keys:FIVE},
     {t:'play', h:'Low Tide', p:'A little tune made only of steps, written for this lesson.', score:"E F G F | E D C:2 | D E F E | D E D:2 | E F G F | E D C:2 | D E D C | C:4", bpm:84},
     {t:'play', h:'Start from the top', p:'Same idea, beginning on your pinky.', score:"G F E D | E F G:2 | G F E D | C:4"},
-    {t:'song', h:'Ode to Joy, all of it', p:'You know the first half. The second half starts the same and ends lower.', song:'ode', pass:.7}
+    {t:'song', h:'Ode to Joy, both halves', p:'You know the first half. The second half starts the same and ends lower.', song:'ode', pass:.7}
   ]},
-  {id:'skips', unit:'camp', name:'Skips', mins:6, gift:'a crab', opens:['saints', 'cairo'], win:'The Saints came marching in, and you hit the skips.', steps:[
+  {id:'skips', unit:'camp', name:'Skips', mins:6, gift:'a crab', opens:['saints', 'newworld'], win:'The Saints came marching in, and you hit the skips.', steps:[
     {t:'card', h:'Jump over one', p:'A <b>skip</b> misses out one white key, so it misses out one finger too. C to E is thumb to middle. E to G is middle to pinky.', hand:'R', keys:[60, 64, 67]},
     {t:'play', h:'Skip up, skip down', p:'1, 3, 5. Then back.', score:"C E G:2 | G E C:2 | C E G E | C:4"},
     {t:'play', h:'Crab Walk', p:'Skips and steps together. Another small tune made for this lesson.', score:"C E D F | E G F:2 | G E F D | E C D:2 | C E D F | E G F:2 | G E D E | C:4", bpm:84},
     {t:'song', h:'When the Saints Go Marching In', p:'It opens with a skip, then climbs by steps.', song:'saints', pass:.7}
   ]},
-  {id:'repeats', unit:'camp', name:'The same key again', mins:5, gift:'a hammock', opens:['jingle', 'beethoven5'], win:'Jingle Bells, in the right week for it.', steps:[
+  {id:'repeats', unit:'camp', name:'The same key again', mins:5, gift:'a hammock', opens:['jingle', 'saints'], win:'Jingle Bells, bouncing like it should.', steps:[
     {t:'card', h:'Bounce, don’t press', p:'To play a key again it has to come <b>all the way up</b> first. Think of a bouncing ball: loose wrist, light finger.', keys:[64]},
     {t:'play', h:'Three bounces', p:'Listen for three clear notes each time.', score:"E E E:2 | E E E:2 | G G G:2 | C C C:2"},
     {t:'song', h:'Jingle Bells', p:'Three bounces on E, twice, then off you go. Your hand stays home.', song:'jingle', pass:.7}
   ]},
-  {id:'long', unit:'fire', name:'Long and short', mins:7, gift:'a proper bonfire', opens:['kalinka', 'diesirae', 'auld'], win:'Kalinka, in time. That’s real rhythm.', steps:[
+  {id:'long', unit:'fire', name:'Long and short', mins:7, gift:'a proper bonfire', opens:['kalinka', 'jingle', 'oldmac'], win:'Kalinka, in time. That’s real rhythm.', steps:[
     {t:'card', h:'Now the notes keep moving', p:'Until now every note waited for you. From here the tide keeps coming. <b>Play each note as it touches the shore.</b> Longer notes on the water are longer notes to hold.<br><br>Faint lines across the water mark the beat. Count along: 1, 2, 3, 4.'},
     {t:'play', h:'Short, short, long', p:'It’s slow. Count <b>1, 2, 3-4</b> out loud. It really helps.', score:"C C C:2 | D D D:2 | E E E:2 | C:4", wait:false, tempo:.7, pass:.5},
     {t:'card', h:'Same shape, new spot', p:'Lift your hand and put your <b>thumb on A</b>, the A above middle C. Your fingers now cover A, B, C, D and E. Same shape, new home.', hand:'R', keys:[69, 71, 72, 74, 76]},
     {t:'play', h:'Try the new spot', p:'No rush on this one. The notes wait again.', score:"A B C' D' | E':2 E':2 | E' D' C' B | A:4"},
     {t:'song', h:'Kalinka', p:'Long note first, on your pinky. The tide keeps moving, so if you miss one, let it go and catch the next.', song:'kalinka', section:{from:1, to:9}, wait:false, tempo:.55, pass:.5}
   ]},
-  {id:'pairs', unit:'fire', name:'Quick pairs', mins:7, gift:'a drum', opens:['cairo', 'mahler', 'weasel', 'sailor'], win:'The snake is charmed.', steps:[
+  {id:'pairs', unit:'fire', name:'Quick pairs', mins:7, gift:'a drum', opens:['cairo', 'sailor', 'weasel'], win:'The snake is charmed.', steps:[
     {t:'card', h:'Two for the price of one', p:'Short notes that come in pairs fit <b>two into one beat</b>. Say “<b>1-and 2-and</b>” evenly. The pair takes the same time as one normal note.'},
     {t:'play', h:'Walk, walk, run-run, walk', p:'Say it while you play it.', score:"C D E:.5 D:.5 C | C D E:.5 D:.5 C | E F G:.5 F:.5 E | E F G:.5 F:.5 E", wait:false, tempo:.65, bpm:90, pass:.5},
     {t:'play', h:'Snake practice', p:'Thumb on A again. These wait for you.', score:"A:.5 B:.5 C' B A | C':.5 E':.5 B:.5 C':.5 A:2"},
     {t:'song', h:'The Snake Charmer', p:'Slow and slinky. You can speed it up later.', song:'cairo', section:{from:1, to:5}, wait:false, tempo:.5, pass:.5}
   ]},
-  {id:'dotted', unit:'fire', name:'The long-short sway', mins:6, gift:'a string of lanterns', opens:['newworld', 'godrest', 'silent'], win:'That tune has made people homesick since 1893.', steps:[
+  {id:'dotted', unit:'fire', name:'The long-short sway', mins:6, gift:'a string of lanterns', opens:['newworld', 'auld', 'lullaby'], win:'That tune has made people homesick since 1893.', steps:[
     {t:'card', h:'Lean, then flick', p:'Some notes are held a bit longer and the next one is squeezed in late: <b>looong-short, looong-short</b>. It feels like swaying in a hammock.'},
     {t:'play', h:'Sway', p:'Lean on the first note of each pair.', score:"E:1.5 G:.5 G:2 | E:1.5 D:.5 C:2 | E:1.5 G:.5 G:2 | E:1.5 D:.5 C:2", wait:false, tempo:.7, bpm:80, pass:.5},
     {t:'song', h:'New World Largo', p:'Slow and singing. Hold every long note for its full length.', song:'newworld', wait:false, tempo:.7, pass:.5}
   ]},
-  {id:'stretch', unit:'explore', name:'Stretch one key', mins:6, gift:'a raft', opens:['deckhalls', 'twinkle', 'wewish', 'london'], win:'Fa la la la la.', steps:[
+  {id:'stretch', unit:'explore', name:'Stretch one key', mins:6, gift:'a raft', opens:['deckhalls', 'diesirae', 'twinkle'], win:'Fa la la la la.', steps:[
     {t:'card', h:'Reach a little', p:'Tunes often want one key more than your five. Your <b>thumb can reach down to B</b> and your <b>pinky can reach up to A</b>. Stretch, play, come home.', hand:'R', keys:[59, 60, 62, 64, 65, 67, 69]},
     {t:'play', h:'Thumb reach', p:'Play C with your <b>pointer</b> this time, so your thumb is free to reach B.', score:"C B, C:2 | E D C B, | C:4", fingers:[2,1,2,4,3,2,1,2]},
-    {t:'play', h:'Pinky reach', p:'And the other way.', score:"E F G A | G:4 | G A G F | E:4"},
+    {t:'play', h:'Pinky reach', p:'Start on E with your <b>pointer</b> this time, so your pinky lands on A.', score:"E F G A | G:4 | G A G F | E:4", fingers:[2,3,4,5,4,4,5,4,3,2]},
     {t:'song', h:'Deck the Halls', p:'Starts at the top and walks down. The B comes at the very end of the line.', song:'deckhalls', section:{from:1, to:8}, pass:.7}
   ]},
-  {id:'jump', unit:'explore', name:'Big jumps', mins:6, gift:'a parrot', opens:['zarathustra', 'risingsun', 'valkyries'], win:'The full sunrise. Strauss would be thrilled.', steps:[
+  {id:'jump', unit:'explore', name:'Big jumps', mins:6, gift:'a parrot', opens:['zarathustra', 'risingsun', 'beethoven5'], win:'The full sunrise. Strauss would be thrilled.', steps:[
     {t:'card', h:'Look first, then leap', p:'When the next note is far away, <b>look at the key before you move</b>. Your eyes get there first and your hand follows. The orange banner warns you when a move is coming.'},
-    {t:'play', h:'There and back', p:'Eyes first. Everything waits for you.', score:"C:2 C':2 | C:2 G:2 | C:2 C':2 | G:2 C:2"},
-    {t:'play', h:'Four little islands', p:'Five keys, then move, then five more.', score:"C D E:2 | G A B:2 | C' B A:2 | G E C:2"},
-    {t:'song', h:'Also Sprach Zarathustra', p:'The whole opening this time. Those jumps sound enormous.', song:'zarathustra', pass:.7}
+    {t:'play', h:'There and back', p:'Eyes first. Everything waits for you.', score:"C:2 C':2 | C:2 G:2 | C:2 C':2 | G:2 C:2", fingers:[1,-5,-1,5,-1,-5,-4,-1]},
+    {t:'play', h:'Four little islands', p:'Three keys, then a jump, then three more.', score:"C D E:2 | G A B:2 | C' B A:2 | G E C:2", fingers:[1,2,3,-1,2,3,4,3,2,-5,3,1]},
+    {t:'song', h:'Also Sprach Zarathustra', p:'The whole opening this time. Those jumps sound enormous.', song:'zarathustra', fingers:[1,5,-1,3,2,-1,5,-1,2,3,-1,5,-1,3,-1,1,2,3], pass:.7}
   ]},
-  {id:'under', unit:'explore', name:'Thumb under', mins:7, gift:'a treehouse', opens:['swanlake', 'mountain', 'apprentice'], win:'Swan Lake. Tragic, and very well played.', steps:[
+  {id:'black', unit:'explore', name:'Black keys', mins:6, gift:'a lookout tower', opens:['godrest', 'mahler', 'hava'], win:'The trolls are awake and it’s your fault.', steps:[
+    {t:'card', h:'The spicy ones', p:'A black key is named after the white key beside it. The one just right of D is <b>D sharp (D#)</b>. Play black keys with your <b>long fingers</b> and slide your hand in a little.', hand:'R', keys:[63, 66, 68]},
+    {t:'play', h:'White, black, white', p:'Stay close to the edge of the black key.', score:"E D# E:2 | G F# G:2 | A G# A:2 | E D# E:2"},
+    {t:'song', h:'In the Hall of the Mountain King', p:'Creep. Thumb on A to begin. The black keys are where it gets sneaky.', song:'mountain', section:{from:1, to:8}, fingers:[1,2,3,4,5,3,5,4,2,4,4,2,4,1,2,3,4,5,3,5,-5,4,2,1,2,4], pass:.7}
+  ]},
+  {id:'under', unit:'explore', name:'Thumb under', mins:7, gift:'a treehouse', opens:['swanlake', 'apprentice', 'valkyries'], win:'The brooms are marching. You may have started something you can’t stop.', steps:[
     {t:'card', h:'How to run out of fingers and keep going', p:'Going up: play 1, 2, 3, then slide your <b>thumb underneath</b> to the next key and carry on. Coming down: when you reach your thumb, cross your <b>middle finger over</b> it.', hand:'R', keys:[60, 62, 64, 65, 67, 69, 71, 72]},
     {t:'play', h:'Just the tuck', p:'C, D, E, then thumb under to F.', score:"C D E F | E D C:2 | C D E F | G:4", fingers:[1,2,3,1,3,2,1,1,2,3,1,2]},
     {t:'play', h:'All eight', p:'A whole C scale, up and down.', score:"C D E F | G A B C' | C' B A G | F E D C", fingers:[1,2,3,1,2,3,4,5,5,4,3,2,1,3,2,1]},
-    {t:'song', h:'Swan Lake', p:'Start with your pinky on the high E, then climb from A. Slow and sad.', song:'swanlake', section:{from:1, to:8}, pass:.7}
+    {t:'song', h:'The Sorcerer’s Apprentice', p:'Two black keys on the way up, then thumb under to A. On the way down, cross your middle finger over.', song:'apprentice', section:{from:1, to:16}, fingers:[1,2,3,1,3,1,3,2,1,3,1,3,1,3,2,1,3,1,3,1,3,2,1,2,3,2,4,3,2,4,1,3,2,4,3,2,4,1,3], pass:.7}
   ]},
-  {id:'black', unit:'explore', name:'Black keys', mins:6, gift:'a lookout tower', opens:['mountain', 'elise', 'hava', 'sugarplum', 'marionette'], win:'The trolls are awake and it’s your fault.', steps:[
-    {t:'card', h:'The spicy ones', p:'A black key is named after the white key beside it. The one just right of D is <b>D sharp (D#)</b>. Play black keys with your <b>long fingers</b> and slide your hand in a little.', hand:'R', keys:[63, 66, 68]},
-    {t:'play', h:'White, black, white', p:'Stay close to the edge of the black key.', score:"E D# E:2 | G F# G:2 | A G# A:2 | E D# E:2"},
-    {t:'song', h:'In the Hall of the Mountain King', p:'Creep. Thumb on A to begin. The black keys are where it gets sneaky.', song:'mountain', section:{from:1, to:8}, pass:.7}
-  ]},
-  {id:'lefthello', unit:'far', name:'Hello, left hand', mins:6, gift:'a turtle', opens:['mahler'], win:'The world’s gloomiest nursery rhyme, played entirely by your left hand.', steps:[
-    {t:'card', h:'A mirror of the right', p:'Left-hand fingers are numbered from the thumb too, so everything flips: your <b>pinky (5) is the lowest note</b> and your thumb is the highest. Put your pinky on the C below middle C.', hand:'L', keys:LFIVE},
+  {id:'lefthello', unit:'far', name:'Hello, left hand', mins:6, gift:'a turtle', opens:['mahler', 'cairo'], win:'The world’s gloomiest nursery rhyme, played entirely by your left hand.', steps:[
+    {t:'card', h:'A mirror of the right', p:'Left-hand fingers are numbered from the thumb too, so everything flips: your <b>pinky (5) is the lowest note</b> and your thumb is the highest. Put your pinky on {lowC}.', hand:'L', keys:LFIVE},
     {t:'play', h:'Left hand, up and down', p:'5, 4, 3, 2, 1. It will feel clumsy. Everyone’s does.', lh:"C, D, E, F, | G,:2 G,:2 | G, F, E, D, | C,:4", hands:'L'},
     {t:'play', h:'Left-hand skips', p:'5, 3, 1.', lh:"C, E, G,:2 | G, E, C,:2 | C, G, C, G, | C,:4", hands:'L'},
     {t:'song', h:'Frère Jacques, But Doomed', p:'Mahler put this in a symphony, and gave it to the double basses. Pinky on D.', name:'Frère Jacques, But Doomed', by:'Gustav Mahler, 1888', lh:"D, E, F,:.5 E,:.5 D, | D, E, F,:.5 E,:.5 D, | F, G, A,:2 | F, G, A,:2", bpm:84, hands:'L', pass:.7}
   ]},
-  {id:'roots', unit:'far', name:'Big, slow, low', mins:6, gift:'a flower garden', opens:['silent', 'risingsun'], win:'You just backed up the most famous carol there is.', steps:[
+  {id:'roots', unit:'far', name:'Big, slow, low', mins:6, gift:'a flower garden', opens:['silent', 'risingsun', 'gymnopedie'], win:'You just backed up the most famous carol there is.', steps:[
     {t:'card', h:'The left hand holds things up', p:'Most of the time your left hand plays <b>one low note and holds it</b> while the tune goes by. Four keys do most of the work: C, F, G and A.', hand:'L', keys:[48, 53, 55, 57]},
-    {t:'play', h:'Find the four', p:'Pinky on C. Thumb takes F, then stretches or moves for G and A.', lh:"C,:2 F,:2 | C,:2 G,:2 | F,:2 G,:2 | C,:4", hands:'L'},
-    {t:'song', h:'Silent Night, left hand only', p:'One note per bar, held right through. The melody floats past as a guide so you can hum it.', song:'silent', hands:'L', section:{from:1, to:12}, pass:.7}
+    {t:'play', h:'Find the four', p:'Pinky on C, pointer on F, thumb on G. For A, the thumb stretches one key further.', lh:"C,:2 F,:2 | C,:2 G,:2 | F,:2 A,:2 | G,:2 C,:2", hands:'L', fingers:[5,2,5,1,2,1,1,5]},
+    {t:'song', h:'Silent Night, left hand only', p:'One note in every bar, held right through. The melody floats past, faded, so you can hum along.', song:'silent', hands:'B', score:'L', section:{from:1, to:12}, pass:.7}
   ]},
-  {id:'shapes', unit:'far', name:'Two at once', mins:6, gift:'a waterfall', opens:['diesirae'], win:'Medieval doom, two notes at a time.', steps:[
+  {id:'shapes', unit:'far', name:'Two at once', mins:6, gift:'a waterfall', opens:['diesirae', 'zarathustra'], win:'Medieval doom, two notes at a time.', steps:[
     {t:'card', h:'A two-note shape', p:'Pinky on D and thumb on A, pressed <b>together</b>. This hollow sound is called a fifth, and it’s the easiest shape there is.<br><br>If you’re using the microphone, it only has to hear one of the two.', hand:'L', keys:[50, 57]},
     {t:'play', h:'Press and hold', p:'Both keys down at the same instant.', lh:"D,+A,:4 | D,+A,:4 | E,+B,:4 | D,+A,:4", hands:'L'},
     {t:'play', h:'Slide the shape', p:'Keep the same stretch and move your whole hand.', lh:"C,+G,:2 D,+A,:2 | E,+B,:2 D,+A,:2 | C,+G,:4", hands:'L'},
     {t:'song', h:'Dies Irae, left hand', p:'A drone under an 800-year-old chant about the end of the world.', song:'diesirae', hands:'L', pass:.7}
   ]},
-  {id:'turns', unit:'signal', name:'Taking turns', mins:6, gift:'a rowing boat', opens:['beethoven5'], win:'Fate knocked. You answered with the other hand.', steps:[
+  {id:'turns', unit:'signal', name:'Taking turns', mins:6, gift:'a rowing boat', opens:['beethoven5', 'carolbells'], win:'Fate knocked. You answered with the other hand.', steps:[
     {t:'card', h:'One hand, then the other', p:'Right hand at home on middle C, left hand at home one C lower. Only one hand plays at a time, so there’s nothing to juggle yet.', keys:LFIVE.concat(FIVE)},
     {t:'play', h:'Call and echo', p:'Whatever the right hand says, the left hand repeats.', score:"C D E:2 | R:4 | G F E:2 | R:4", lh:"R:4 | C, D, E,:2 | R:4 | G, F, E,:2", hands:'B', turns:true},
     {t:'song', h:'Fate knocks twice', p:'The most famous four notes in music, answered an octave lower.', name:'Beethoven’s Fifth', by:'Ludwig van Beethoven, 1808', score:"E:.5 E:.5 E:.5 C:2.5 | R:4 | D:.5 D:.5 D:.5 B,:2.5 | R:4 | E:.5 E:.5 E:.5 C:2.5 | R:4", lh:"R:4 | E,:.5 E,:.5 E,:.5 C,:2.5 | R:4 | D,:.5 D,:.5 D,:.5 B,,:2.5 | R:4 | E,:.5 E,:.5 E,:.5 C,:2.5", bpm:92, hands:'B', turns:true, pass:.7}
   ]},
-  {id:'hold', unit:'signal', name:'Hold one, play one', mins:7, gift:'a lighthouse', opens:['newworld', 'gymnopedie'], win:'Two hands, one slow and beautiful tune.', steps:[
+  {id:'hold', unit:'signal', name:'Hold one, play one', mins:7, gift:'a lighthouse', opens:['newworld', 'gymnopedie', 'silent'], win:'Two hands, one slow and beautiful tune.', steps:[
     {t:'card', h:'The left hand holds still', p:'Press one low note and <b>keep it down</b> while the right hand plays. When it changes, both hands go down together.<br><br>{bothNote}', keys:[48, 55].concat(FIVE)},
-    {t:'play', h:'One low C underneath', p:'Left hand down first, and leave it there.', score:"C D E D | C D E D | E F G F | E:2 C:2", lh:"C,:4 | C,:4 | C,:4 | C,:4", hands:'B'},
-    {t:'song', h:'New World Largo, both hands', p:'You already know both halves. Take it slowly.', song:'newworld', hands:'B', pass:.7}
+    {t:'play', h:'One low C underneath', p:'Both hands go down together on the first beat. Then the left one stays put.', score:"C D E D | C D E D | E F G F | E:2 C:2", lh:"C,:4 | C,:4 | C,:4 | C,:4", hands:'B'},
+    {t:'song', h:'New World Largo, both hands', p:'You know the tune. The left hand only changes once or twice in each bar.', song:'newworld', hands:'B', pass:.7}
   ]},
-  {id:'together', unit:'signal', name:'Together', mins:8, gift:'a signal fire on the peak', opens:['cairo', 'godrest', 'carolbells', 'ladonna'], win:'The snake charmer has a band now.', steps:[
+  {id:'together', unit:'signal', name:'Together', mins:8, gift:'a signal fire on the peak', opens:['godrest', 'carolbells', 'cairo'], win:'The snake charmer has a band now.', steps:[
     {t:'card', h:'Both hands, on the beat', p:'The left hand plays a steady <b>1 . 3 .</b> while the right hand dances around on top. Learn it slowly enough that it’s boring, then speed up.', keys:[57, 69, 71, 72, 76]},
     {t:'play', h:'Left hand first', p:'Steady as a heartbeat.', lh:"A,:2 A,:2 | A,:2 A,:2 | A,:2 A,:2 | E,:2 A,:2", hands:'L', wait:false, tempo:.7, bpm:90, pass:.5},
-    {t:'song', h:'The Snake Charmer, both hands', p:'Every left-hand note lands together with a right-hand note.', song:'cairo', hands:'B', section:{from:1, to:5}, pass:.7}
+    {t:'song', h:'The Snake Charmer, both hands', p:'The left hand starts by itself, then keeps its steady beat while the snake comes out.', song:'cairo', hands:'B', section:{from:1, to:5}, pass:.7}
   ]},
-  {id:'rescue', unit:'signal', name:'The rescue', mins:8, gift:'a ship on the horizon', opens:['swanlake', 'toreador', 'habanera', 'danse', 'maple', 'bumblebee'], win:'They saw your fire. You can play the piano now. Everything on this island is yours to try.', steps:[
+  {id:'rescue', unit:'signal', name:'The rescue', mins:8, gift:'a ship on the horizon', opens:['swanlake', 'toreador', 'habanera'], win:'They saw your fire. You can play the piano now. Everything on this island is yours to try.', steps:[
     {t:'card', h:'Where you’ve got to', p:'You can find any key, read steps and skips, keep time, move your hand, and use both of them. That’s everything you need for every song here.<br><br>One last thing before the ship arrives.'},
-    {t:'song', h:'Sunrise, with drums', p:'You started here with three notes. Now it’s the full opening. The left hand gets the kettledrums.', song:'zarathustra', hands:'B', pass:.6}
+    {t:'song', h:'Sunrise, with drums', p:'You started here with three notes. Now it’s the full opening. The left hand gets the kettledrums.', song:'zarathustra', hands:'B', fingers:[1,5,-1,3,2,-1,5,-1,2,3,-1,5,-1,3,-1,1,2,3], pass:.6}
   ]}
 ];
 
@@ -2517,14 +2583,18 @@ const LESSONS = [
    ===================================================================== */
 const pathData = () => Object.assign({done:{}, at:{}}, store.get('path', {}));
 const isDone = id => !!pathData().done[id];
-const nextLesson = () => LESSONS.find(l => !isDone(l.id)) || null;
+const wideOnly = l => cfg.kb === 'toy' && l.unit === 'signal';                       // two hands don't fit on two octaves
+function nextLesson(){                                                                // carry on from the last one you finished, then pick up any you skipped
+  const pd = pathData(), i = LESSONS.findIndex(l => l.id === pd.last), open = l => !pd.done[l.id] && !wideOnly(l);
+  return LESSONS.slice(i + 1).find(open) || LESSONS.find(open) || null;
+}
 const songById = id => SONGS.find(s => s.id === id);
 function openLesson(id, step){
   const L = LESSONS.find(l => l.id === id); if (!L) return;
   const saved = pathData().at[id] || 0;
   runStep(L, step == null ? (saved < L.steps.length ? saved : 0) : step);
 }
-const swap = t => t.replace('{middleC}', middleCHint()).replace('{bothNote}', midiIn() ? 'Over USB both hands are scored.' : cfg.input === 'mic' ? 'The microphone scores your right hand. It can’t be certain which low note is under a melody, so the left hand is a guide.' : 'When you tap the screen, you play the melody and the app plays the left hand.');
+const swap = t => t.replace('{middleC}', middleCHint()).replace('{lowC}', cfg.kb === 'toy' ? 'the lowest C' : 'the C below middle C').replace('{cNumbers}', cfg.kb === 'toy' ? '' : '<br><br>The app writes it as <b>C4</b>. The number just says which C: C3 is one lower, C5 is one higher.').replace('{bothNote}', midiIn() ? 'Over USB both hands are scored.' : cfg.input === 'mic' ? 'The microphone scores your right hand. It can’t be certain which low note is under a melody, so the left hand is a guide.' : 'When you tap the screen, you play the melody and the app plays the left hand.');
 function runStep(L, i){
   const st = L.steps[i], pd = pathData(); pd.at[L.id] = i; store.set('path', pd);
   if (st.t === 'card'){ showCard(L, i); return; }
@@ -2532,7 +2602,7 @@ function runStep(L, i){
   if (st.song) song = songById(st.song);
   else song = {id:'lesson:' + L.id + i, name:st.name || st.h, composer:st.by || '', year:'', level:1, bpm:st.bpm || 80, score:(cfg.kb === 'toy' && st.toy) || st.score || st.lh.replace(/[A-G][#b]?[',]*(\+[A-G][#b]?[',]*)*/g, 'R'), lh:st.lh};
   state = null; $('lesson').hidden = true;
-  openSong(song, {hands:st.hands || 'R', section:st.section, wait:st.wait !== false, tempo:st.tempo || .7, strict:st.strict && cfg.kb !== 'toy', turns:st.turns, fingers:st.fingers, lesson:{L, i}});
+  openSong(song, {hands:st.hands || 'R', section:st.section, wait:st.wait !== false, tempo:st.tempo || .7, score:st.score && st.score.length === 1 ? st.score : null, strict:st.strict && cfg.kb !== 'toy', turns:st.turns, fingers:st.fingers, lesson:{L, i}});
 }
 const dots = (L, i) => `<div class="dots" role="img" aria-label="Step ${i + 1} of ${L.steps.length}">${L.steps.map((_, k) => `<i class="${k < i ? 'done' : k === i ? 'on' : ''}"></i>`).join('')}</div>`;
 function showCard(L, i){
@@ -2569,8 +2639,8 @@ function stepDone(acc){
 }
 function finishLesson(L, acc){
   const pd = pathData(), first = !pd.done[L.id];
-  pd.done[L.id] = {stars:Math.max((pd.done[L.id] || {}).stars || 0, acc >= .95 ? 3 : acc >= .8 ? 2 : 1), at:Date.now()}; pd.at[L.id] = 0; store.set('path', pd);
-  const nx = nextLesson(), songs = L.opens.map(songById).filter(Boolean).slice(0, 3);
+  pd.done[L.id] = {stars:Math.max((pd.done[L.id] || {}).stars || 0, acc >= .95 ? 3 : acc >= .8 ? 2 : 1), at:Date.now()}; pd.at[L.id] = 0; pd.last = L.id; store.set('path', pd);
+  const nx = nextLesson(), songs = L.opens.map(songById).filter(s => s && fitShift(parse(s.score).notes) != null).slice(0, 3);
   if (state){ state.finished = true; ignite(); for (let k = 0; k < 40; k++) spawnFlame(Math.random() * cw, G.hitY, 1.8); }
   $('resCard').innerHTML = `<p class="crumb">Lesson ${LESSONS.indexOf(L) + 1} done</p><h3>${L.win}</h3>
     ${first ? `<p class="gift">Washed up on your island: <b>${L.gift}</b></p>` : ''}
@@ -2638,7 +2708,7 @@ function renderPath(){
   }
   $('pathCount').textContent = n ? `${n} of ${LESSONS.length} lessons` : `${LESSONS.length} short lessons`;
   // songs you're ready for
-  const ready = [...new Set(LESSONS.filter(l => pd.done[l.id]).flatMap(l => l.opens))].map(songById).filter(Boolean), best = store.get('best', {});
+  const ready = [...new Set(LESSONS.filter(l => pd.done[l.id]).flatMap(l => l.opens))].map(songById).filter(s => s && fitShift(parse(s.score).notes) != null), best = store.get('best', {});
   const fresh = ready.filter(s => !(best[s.id] && best[s.id].stars >= 2)).slice(-3).reverse();
   $('ready').hidden = !fresh.length;
   $('readyList').innerHTML = fresh.map(s => songCard(s, best)).join('');
@@ -2648,14 +2718,14 @@ function renderPath(){
     html += `<section class="unit"><h3>${u.name}<small>${u.note}</small></h3><ol>`;
     for (const l of LESSONS.filter(l => l.unit === u.id)){
       k++; const d = pd.done[l.id], cur = l === nx;
-      html += `<li class="${d ? 'done' : cur ? 'cur' : ''}"><button type="button" data-lesson="${l.id}"><span class="stone">${d ? ICON.check : k}</span><span class="lt"><b>${l.name}</b><small>${finale(l)}${d ? ` · ${'★'.repeat(d.stars)}` : ''}</small></span></button></li>`;
+      html += `<li class="${d ? 'done' : cur ? 'cur' : ''}"><button type="button" data-lesson="${l.id}" ${wideOnly(l) ? 'disabled' : ''}><span class="stone">${d ? ICON.check : k}</span><span class="lt"><b>${l.name}</b><small>${wideOnly(l) ? 'needs a bigger keyboard' : finale(l)}${d ? ` · ${'★'.repeat(d.stars)}` : ''}</small></span></button></li>`;
     }
     html += '</ol></section>';
   }
   $('trail').innerHTML = html;
   drawIsland(true);
 }
-function finale(l){ const st = l.steps[l.steps.length - 1]; const nm = st.song ? songById(st.song).name : st.name; return nm + (st.hands === 'L' ? ' (left hand)' : st.hands === 'B' && st.song ? ' (both hands)' : ''); }
+function finale(l){ const st = l.steps[l.steps.length - 1]; const nm = st.song ? songById(st.song).name : st.name; return nm + (st.hands === 'L' || st.score === 'L' ? ' (left hand)' : st.hands === 'B' && st.song ? ' (both hands)' : ''); }
 $('trail').addEventListener('click', e => { const b = e.target.closest('[data-lesson]'); if (b){ ensureAudio(); openLesson(b.dataset.lesson); } });
 
 const LV = ['', 'Easy', 'Medium', 'Tricky'];
@@ -2690,14 +2760,14 @@ $('menu').addEventListener('click', e => { const b = e.target.closest('.song[dat
 function showIntro(){
   const s = state, song = s.song, les = s.opt.lesson, cut = s.section;
   $('songTitle').textContent = les ? les.L.name : song.name + (cut && s.opt.loop ? ` · bars ${cut.from}–${cut.to}` : '');
-  $('introDots').innerHTML = les ? dots(les.L, les.i) : '';
+  $('introDots').innerHTML = les ? dots(les.L, les.i) : ''; $('introDots').hidden = !les;
   $('introTitle').textContent = les ? les.L.steps[les.i].h : s.opt.loop ? `Practice bars ${cut.from}–${cut.to}` : song.name;
   const ms = [...new Set(s.play.flatMap(n => n.alts || [n.midi]))].sort((a, b) => a - b);
   $('introMeta').innerHTML = les ? (les.L.steps[les.i].t === 'song' ? `${song.composer}${song.year ? ', ' + song.year : ''}` : '') : `${song.composer}, ${song.year}${song.sub ? `<br><span>${song.sub}</span>` : ''}`;
   $('introMeta').hidden = !$('introMeta').innerHTML;
   // which hand?
   const best = store.get('best', {}), pick = $('handPick'); pick.hidden = !song.lh || !!les || !!s.opt.loop;
-  if (!pick.hidden) pick.innerHTML = ['R', 'L', 'B'].map(h => `<button type="button" data-h="${h}" aria-pressed="${s.hands === h}">${h === 'R' ? 'Right' : h === 'L' ? 'Left' : 'Both'}${(best[bestId(song, h)] || {}).stars >= 2 ? ' ✓' : ''}</button>`).join('');
+  if (!pick.hidden) pick.innerHTML = ['R', 'L', 'B'].map(h => `<button type="button" data-h="${h}" aria-pressed="${s.hands === h}" ${fitShift(songNotes(song, h).notes) == null ? 'disabled' : ''}>${h === 'R' ? 'Right' : h === 'L' ? 'Left' : 'Both'}${(best[bestId(song, h)] || {}).stars >= 2 ? ' ✓' : ''}</button>`).join('');
   $('introMap').innerHTML = keyboardMap(ms);
   const first = h => s.notes.find(n => n.hand === h && n.finger), line = n => `<b>${HAND[n.hand]}:</b> ${FINGER_NAMES[n.finger]} (${n.finger}) on <b>${labelOf(n.midi)}</b>`;
   $('introFing').innerHTML = [first('L'), first('R')].filter(Boolean).map(line).join('<br>');
@@ -2721,16 +2791,18 @@ $('handPick').addEventListener('click', e => { const b = e.target.closest('[data
    Drawn in a 390 x 300 space and scaled to fit.
    ===================================================================== */
 const isle = $('isle'), ig = isle.getContext('2d');
-let isleBg = null, isleN = -1, isleK = 1, isleX = 0, isleY = 0, isleT = 0;
+const GIFT = {c:1, cde:2, five:3, steps:4, skips:5, repeats:6, long:7, pairs:8, dotted:9, stretch:10, jump:11, under:12, black:13, lefthello:14, roots:15, shapes:16, turns:17, hold:18, together:19, rescue:20};
+let isleH = {}, isleStars = 0, isleBg = null, isleN = -1, isleK = 1, isleX = 0, isleY = 0, isleT = 0;
 function drawIsland(force){
   const r = isle.getBoundingClientRect(); if (r.width < 10) return;
-  const d = Math.min(window.devicePixelRatio || 1, 2), w = Math.round(r.width * d), h = Math.round(r.height * d), pd = pathData(), n = LESSONS.filter(l => pd.done[l.id]).length;
+  const d = Math.min(window.devicePixelRatio || 1, 2), w = Math.round(r.width * d), h = Math.round(r.height * d), pd = pathData(), H = LESSONS.reduce((h, l) => { if (pd.done[l.id]) h[GIFT[l.id]] = 1; return h; }, {}), n = Object.keys(H).join();
   if (isle.width !== w || isle.height !== h || n !== isleN || !isleBg || force === 2){ isle.width = w; isle.height = h; isleN = n; isleBg = null; }
   isleK = Math.max(w / 390, h / 300); isleX = (w - 390 * isleK) / 2; isleY = $('menu').classList.contains('low') ? -34 * isleK : h - 300 * isleK;
-  if (!isleBg){ isleBg = canvasOf(w, h); const g = isleBg.getContext('2d'); isleStatic(g, w, h, n); }
-  isleFrame(performance.now(), n);
+  if (!isleBg){ isleBg = canvasOf(w, h); const g = isleBg.getContext('2d'); isleStatic(g, w, h, H); }
+  isleH = H; isleStars = Object.values(store.get('best', {})).reduce((a, b) => a + (b.stars || 0), 0);
+  isleFrame(performance.now(), H);
 }
-function isleStatic(g, w, h, n){
+function isleStatic(g, w, h, H){
   const r = rng(11), hz = isleY + 176 * isleK;
   const sky = g.createLinearGradient(0, 0, 0, hz); [[0, '#030a1a'], [.45, '#0d2a48'], [.8, '#2a5f7f'], [1, '#6f9fa6']].forEach(([o, c]) => sky.addColorStop(o, c));
   g.fillStyle = sky; g.fillRect(0, 0, w, hz + 2);
@@ -2756,19 +2828,19 @@ function isleStatic(g, w, h, n){
   g.fillStyle = sd; g.beginPath(); g.moveTo(4, 222); g.bezierCurveTo(30, 186, 110, 184, 195, 184); g.bezierCurveTo(290, 184, 362, 190, 386, 222); g.bezierCurveTo(360, 254, 270, 260, 195, 259); g.bezierCurveTo(110, 260, 26, 252, 4, 222); g.fill();
   for (let i = 0; i < 190; i++){ const a = r() * 6.28, q = Math.sqrt(r()); g.fillStyle = r() < .5 ? 'rgba(255,244,214,.28)' : 'rgba(60,40,18,.22)'; g.fillRect(195 + Math.cos(a) * q * 178, 222 + Math.sin(a) * q * 31, 1, 1); }
   // palms: one to begin with
-  islePalm(g, 66, 214, 74, 16, 1); if (n >= 3) islePalm(g, 288, 212, 82, -18, 1.08);
+  islePalm(g, 66, 214, 74, 16, 1); if (H[3]) islePalm(g, 288, 212, 82, -18, 1.08);
   islePalm(g, 36, 206, 48, -10, .7);
-  if (n >= 16){ g.fillStyle = 'rgba(210,240,245,.75)'; g.beginPath(); g.moveTo(150, 122); g.lineTo(154, 122); g.lineTo(157, 176); g.lineTo(148, 176); g.fill(); g.fillStyle = 'rgba(210,240,245,.35)'; g.beginPath(); g.ellipse(152, 178, 11, 4, 0, 0, 7); g.fill(); }
-  if (n >= 18){ g.fillStyle = '#1b3a44'; g.beginPath(); g.ellipse(372, 178, 20, 7, 0, 0, 7); g.fill(); g.fillStyle = '#e8e2d2'; g.beginPath(); g.moveTo(367, 176); g.lineTo(369, 142); g.lineTo(377, 142); g.lineTo(379, 176); g.fill(); g.fillStyle = '#b8402f'; g.fillRect(367.6, 164, 10.8, 6); g.fillRect(368.6, 151, 8.8, 5); g.fillStyle = '#23323a'; g.fillRect(367, 137, 12, 5); g.beginPath(); g.moveTo(367, 137); g.lineTo(373, 131); g.lineTo(379, 137); g.fill(); }
-  if (n >= 2){ g.fillStyle = '#5d4327'; g.fillRect(146, 178, 4, 34); g.fillStyle = '#a87c49'; g.beginPath(); g.moveTo(130, 181); g.lineTo(160, 178); g.lineTo(167, 183); g.lineTo(160, 189); g.lineTo(130, 191); g.fill(); g.beginPath(); g.moveTo(166, 194); g.lineTo(140, 192); g.lineTo(133, 197); g.lineTo(140, 202); g.lineTo(166, 204); g.fill(); }
-  if (n >= 4){ g.fillStyle = 'rgba(40,24,8,.35)'; g.beginPath(); g.ellipse(228, 215, 34, 5, 0, 0, 7); g.fill(); g.fillStyle = '#d5673a'; g.beginPath(); g.moveTo(198, 214); g.lineTo(226, 176); g.lineTo(256, 214); g.fill(); g.fillStyle = '#a8472a'; g.beginPath(); g.moveTo(226, 176); g.lineTo(256, 214); g.lineTo(238, 214); g.fill(); g.fillStyle = '#3a1c12'; g.beginPath(); g.moveTo(226, 184); g.lineTo(216, 214); g.lineTo(235, 214); g.fill(); }
-  if (n >= 6){ g.strokeStyle = '#efe0b8'; g.lineWidth = 1; g.beginPath(); g.moveTo(72, 188); g.lineTo(82, 194); g.moveTo(118, 194); g.lineTo(128, 186); g.stroke(); g.fillStyle = '#4fa3a0'; g.beginPath(); g.moveTo(80, 193); g.quadraticCurveTo(100, 214, 120, 193); g.quadraticCurveTo(100, 206, 80, 193); g.fill(); g.fillStyle = '#5d4327'; g.fillRect(127, 180, 3, 32); }
-  if (n >= 8){ g.fillStyle = '#7a4a24'; g.beginPath(); g.moveTo(162, 222); g.lineTo(176, 222); g.lineTo(174, 236); g.lineTo(164, 236); g.fill(); g.fillStyle = '#f0e2c0'; g.beginPath(); g.ellipse(169, 222, 7.4, 2.8, 0, 0, 7); g.fill(); g.strokeStyle = '#f0c36a'; g.lineWidth = 1; g.beginPath(); for (let i = 0; i < 4; i++){ g.moveTo(163 + i * 3.4, 224); g.lineTo(165 + i * 3, 235); } g.stroke(); }
-  if (n >= 10){ g.fillStyle = '#8a6438'; for (let i = 0; i < 5; i++){ g.fillRect(26 + i * 1.6, 246 + i * 2.4, 42, 2); } g.fillStyle = '#5d4327'; g.fillRect(48, 222, 2.4, 25); g.fillStyle = '#e9dcc0'; g.beginPath(); g.moveTo(51, 223); g.quadraticCurveTo(70, 232, 51, 243); g.fill(); }
-  if (n >= 12){ g.fillStyle = '#7d5a34'; g.fillRect(262, 166, 30, 3); g.fillStyle = '#a87c49'; g.fillRect(266, 150, 22, 16); g.fillStyle = '#5d7a3e'; g.beginPath(); g.moveTo(260, 152); g.lineTo(277, 138); g.lineTo(294, 152); g.fill(); g.fillStyle = '#ffd36b'; g.fillRect(272, 154, 6, 7); g.strokeStyle = '#7d5a34'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(267, 168); g.lineTo(264, 210); g.moveTo(273, 168); g.lineTo(271, 210); for (let y = 174; y < 208; y += 7){ g.moveTo(266, y); g.lineTo(272.5, y); } g.stroke(); }
-  if (n >= 13){ g.strokeStyle = '#6b4c2a'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(322, 214); g.lineTo(328, 160); g.moveTo(350, 214); g.lineTo(344, 160); g.moveTo(324, 198); g.lineTo(347, 180); g.moveTo(348, 198); g.lineTo(326, 180); g.stroke(); g.fillStyle = '#8a6438'; g.fillRect(321, 157, 30, 4); g.fillRect(323, 147, 26, 2); g.fillStyle = '#5d7a3e'; g.beginPath(); g.moveTo(318, 142); g.lineTo(336, 128); g.lineTo(354, 142); g.fill(); }
-  if (n >= 15) for (let i = 0; i < 16; i++){ const x = 200 + i * 4.4 + r() * 3, y = 219 + r() * 7; g.fillStyle = '#3c7a45'; g.fillRect(x, y, .9, 4); g.fillStyle = ['#ff7fa3', '#ffd04a', '#c79bff', '#ff8a5a'][i % 4]; g.beginPath(); g.arc(x + .4, y, 1.9, 0, 7); g.fill(); }
-  if (n >= 17){ g.fillStyle = '#7a4a24'; g.beginPath(); g.moveTo(300, 240); g.quadraticCurveTo(324, 258, 352, 238); g.lineTo(346, 250); g.quadraticCurveTo(324, 260, 306, 250); g.fill(); g.strokeStyle = '#c79a5c'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(312, 236); g.lineTo(330, 256); g.stroke(); }
+  if (H[16]){ g.fillStyle = 'rgba(210,240,245,.75)'; g.beginPath(); g.moveTo(150, 122); g.lineTo(154, 122); g.lineTo(157, 176); g.lineTo(148, 176); g.fill(); g.fillStyle = 'rgba(210,240,245,.35)'; g.beginPath(); g.ellipse(152, 178, 11, 4, 0, 0, 7); g.fill(); }
+  if (H[18]){ g.fillStyle = '#1b3a44'; g.beginPath(); g.ellipse(372, 178, 20, 7, 0, 0, 7); g.fill(); g.fillStyle = '#e8e2d2'; g.beginPath(); g.moveTo(367, 176); g.lineTo(369, 142); g.lineTo(377, 142); g.lineTo(379, 176); g.fill(); g.fillStyle = '#b8402f'; g.fillRect(367.6, 164, 10.8, 6); g.fillRect(368.6, 151, 8.8, 5); g.fillStyle = '#23323a'; g.fillRect(367, 137, 12, 5); g.beginPath(); g.moveTo(367, 137); g.lineTo(373, 131); g.lineTo(379, 137); g.fill(); }
+  if (H[2]){ g.fillStyle = '#5d4327'; g.fillRect(146, 178, 4, 34); g.fillStyle = '#a87c49'; g.beginPath(); g.moveTo(130, 181); g.lineTo(160, 178); g.lineTo(167, 183); g.lineTo(160, 189); g.lineTo(130, 191); g.fill(); g.beginPath(); g.moveTo(166, 194); g.lineTo(140, 192); g.lineTo(133, 197); g.lineTo(140, 202); g.lineTo(166, 204); g.fill(); }
+  if (H[4]){ g.fillStyle = 'rgba(40,24,8,.35)'; g.beginPath(); g.ellipse(228, 215, 34, 5, 0, 0, 7); g.fill(); g.fillStyle = '#d5673a'; g.beginPath(); g.moveTo(198, 214); g.lineTo(226, 176); g.lineTo(256, 214); g.fill(); g.fillStyle = '#a8472a'; g.beginPath(); g.moveTo(226, 176); g.lineTo(256, 214); g.lineTo(238, 214); g.fill(); g.fillStyle = '#3a1c12'; g.beginPath(); g.moveTo(226, 184); g.lineTo(216, 214); g.lineTo(235, 214); g.fill(); }
+  if (H[6]){ g.strokeStyle = '#efe0b8'; g.lineWidth = 1; g.beginPath(); g.moveTo(72, 188); g.lineTo(82, 194); g.moveTo(118, 194); g.lineTo(128, 186); g.stroke(); g.fillStyle = '#4fa3a0'; g.beginPath(); g.moveTo(80, 193); g.quadraticCurveTo(100, 214, 120, 193); g.quadraticCurveTo(100, 206, 80, 193); g.fill(); g.fillStyle = '#5d4327'; g.fillRect(127, 180, 3, 32); }
+  if (H[8]){ g.fillStyle = '#7a4a24'; g.beginPath(); g.moveTo(162, 222); g.lineTo(176, 222); g.lineTo(174, 236); g.lineTo(164, 236); g.fill(); g.fillStyle = '#f0e2c0'; g.beginPath(); g.ellipse(169, 222, 7.4, 2.8, 0, 0, 7); g.fill(); g.strokeStyle = '#f0c36a'; g.lineWidth = 1; g.beginPath(); for (let i = 0; i < 4; i++){ g.moveTo(163 + i * 3.4, 224); g.lineTo(165 + i * 3, 235); } g.stroke(); }
+  if (H[10]){ g.fillStyle = '#8a6438'; for (let i = 0; i < 5; i++){ g.fillRect(26 + i * 1.6, 246 + i * 2.4, 42, 2); } g.fillStyle = '#5d4327'; g.fillRect(48, 222, 2.4, 25); g.fillStyle = '#e9dcc0'; g.beginPath(); g.moveTo(51, 223); g.quadraticCurveTo(70, 232, 51, 243); g.fill(); }
+  if (H[12]){ g.fillStyle = '#7d5a34'; g.fillRect(262, 166, 30, 3); g.fillStyle = '#a87c49'; g.fillRect(266, 150, 22, 16); g.fillStyle = '#5d7a3e'; g.beginPath(); g.moveTo(260, 152); g.lineTo(277, 138); g.lineTo(294, 152); g.fill(); g.fillStyle = '#ffd36b'; g.fillRect(272, 154, 6, 7); g.strokeStyle = '#7d5a34'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(267, 168); g.lineTo(264, 210); g.moveTo(273, 168); g.lineTo(271, 210); for (let y = 174; y < 208; y += 7){ g.moveTo(266, y); g.lineTo(272.5, y); } g.stroke(); }
+  if (H[13]){ g.strokeStyle = '#6b4c2a'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(322, 214); g.lineTo(328, 160); g.moveTo(350, 214); g.lineTo(344, 160); g.moveTo(324, 198); g.lineTo(347, 180); g.moveTo(348, 198); g.lineTo(326, 180); g.stroke(); g.fillStyle = '#8a6438'; g.fillRect(321, 157, 30, 4); g.fillRect(323, 147, 26, 2); g.fillStyle = '#5d7a3e'; g.beginPath(); g.moveTo(318, 142); g.lineTo(336, 128); g.lineTo(354, 142); g.fill(); }
+  if (H[15]) for (let i = 0; i < 16; i++){ const x = 200 + i * 4.4 + r() * 3, y = 219 + r() * 7; g.fillStyle = '#3c7a45'; g.fillRect(x, y, .9, 4); g.fillStyle = ['#ff7fa3', '#ffd04a', '#c79bff', '#ff8a5a'][i % 4]; g.beginPath(); g.arc(x + .4, y, 1.9, 0, 7); g.fill(); }
+  if (H[17]){ g.fillStyle = '#7a4a24'; g.beginPath(); g.moveTo(300, 240); g.quadraticCurveTo(324, 258, 352, 238); g.lineTo(346, 250); g.quadraticCurveTo(324, 260, 306, 250); g.fill(); g.strokeStyle = '#c79a5c'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(312, 236); g.lineTo(330, 256); g.stroke(); }
 }
 function islePalm(g, x, y, h, lean, k){
   g.save(); g.lineCap = 'round'; const tx = x + lean, ty = y - h;
@@ -2784,7 +2856,7 @@ function isleFlame(x, y, h, now, seed){
   ig.globalCompositeOperation = 'lighter'; ig.globalAlpha = .8 + .15 * Math.sin(now * .017 + seed); ig.drawImage(SPR.fire, x - h * 1.7, y - h * 1.9, h * 3.4, h * 3.4); ig.globalAlpha = 1; ig.globalCompositeOperation = 'source-over';
   for (const [k, c] of [[1, '#ff6a1c'], [.68, '#ffb03a'], [.36, '#fff0b8']]){ const w = h * .36 * k, hh = h * k; ig.fillStyle = c; ig.beginPath(); ig.moveTo(x - w, y); ig.quadraticCurveTo(x - w * 1.2, y - hh * .5, x + f * w * 2, y - hh); ig.quadraticCurveTo(x + w * 1.3, y - hh * .45, x + w, y); ig.quadraticCurveTo(x, y + h * .08, x - w, y); ig.fill(); }
 }
-function isleFrame(now, n){
+function isleFrame(now, H){
   const g = ig; g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(isleBg, 0, 0); g.setTransform(isleK, 0, 0, isleK, isleX, isleY);
   const t = reduced ? 0 : now;
   // small waves
@@ -2792,17 +2864,17 @@ function isleFrame(now, n){
   for (let i = 0; i < 16; i++){ const y = 262 + (i * 37 % 34), x = (i * 71 + t * .006 * (1 + i % 3)) % 430 - 20, w = 9 + i % 5 * 4; g.globalAlpha = .35 + .5 * Math.abs(Math.sin(t * .001 + i)); g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + w / 2, y - 2.2, x + w, y); g.stroke(); }
   g.globalAlpha = .55 + .2 * Math.sin(t * .0012); g.strokeStyle = '#e4f6f6'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(10, 228 + Math.sin(t * .001)); g.bezierCurveTo(34, 256 + Math.sin(t * .0013) * 1.5, 110, 263, 195, 262 + Math.sin(t * .0011)); g.bezierCurveTo(272, 263, 358, 256, 381, 228); g.stroke(); g.globalAlpha = 1;
   // torches along the beach: one for every four stars you've won
-  const best = store.get('best', {}), st = Object.values(best).reduce((a, b) => a + (b.stars || 0), 0), nT = Math.min(8, Math.floor(st / 4) + (n ? 1 : 0));
+  const nT = Math.min(8, Math.floor(isleStars / 4) + (H[1] ? 1 : 0));
   for (let i = 0; i < nT; i++){ const x = 195 + (i % 2 ? 1 : -1) * (34 + Math.floor(i / 2) * 40), y = 246 - Math.floor(i / 2) * 3.4; g.fillStyle = '#6b4c2a'; g.fillRect(x - 1, y - 21, 2.2, 21); isleFlame(x, y - 20, 9, t, i * 1.9); }
-  if (n >= 1){ const big = n >= 7; g.fillStyle = '#4a2f18'; g.save(); g.translate(196, 226); for (const a of [-.35, .35, 0]){ g.save(); g.rotate(a); g.fillRect(big ? -15 : -9, -2, big ? 30 : 18, 3.6); g.restore(); } g.restore(); isleFlame(196, 225, big ? 32 : 16, t, 4); }
-  if (n >= 5){ const cx = 112 + Math.sin(t * .0004) * 14, k = Math.sin(t * .02) * 1.2 * (Math.abs(Math.cos(t * .0004)) > .2 ? 1 : 0); g.strokeStyle = '#c8412c'; g.lineWidth = 1.3; g.beginPath(); for (const s of [-1, 1]) for (let i = 0; i < 3; i++){ g.moveTo(cx + s * 5, 239); g.lineTo(cx + s * (9 + i), 242.5 + (i % 2 ? k : -k)); } g.moveTo(cx - 5, 236); g.lineTo(cx - 9, 231); g.moveTo(cx + 5, 236); g.lineTo(cx + 9, 231); g.stroke(); g.fillStyle = '#e8553a'; g.beginPath(); g.ellipse(cx, 238, 7, 4.4, 0, 0, 7); g.fill(); g.beginPath(); g.arc(cx - 10, 230, 2.6, 0, 7); g.arc(cx + 10, 230, 2.6, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(cx - 2, 233.4, 1.3, 0, 7); g.arc(cx + 2, 233.4, 1.3, 0, 7); g.fill(); }
-  if (n >= 9){ g.strokeStyle = 'rgba(30,20,10,.7)'; g.lineWidth = 1; g.beginPath(); g.moveTo(82, 142); g.quadraticCurveTo(176, 178, 270, 134); g.stroke(); for (let i = 1; i < 8; i++){ const u = i / 8, x = (1-u)*(1-u)*82 + 2*(1-u)*u*176 + u*u*270, y = (1-u)*(1-u)*142 + 2*(1-u)*u*178 + u*u*134 + 4 + Math.sin(t * .0015 + i) * .8, c = ['#ff7a4a', '#ffd04a', '#6fd3b0', '#ff8fb0'][i % 4]; g.globalAlpha = .35; g.fillStyle = c; g.beginPath(); g.arc(x, y, 7.5, 0, 7); g.fill(); g.globalAlpha = 1; g.beginPath(); g.ellipse(x, y, 3, 3.8, 0, 0, 7); g.fill(); } }
-  if (n >= 11){ const b = Math.sin(t * .004) > .7 ? 1 : 0; g.fillStyle = '#d63a2f'; g.beginPath(); g.ellipse(152, 170 - b, 4.2, 6.6, .3, 0, 7); g.fill(); g.fillStyle = '#2f8fd8'; g.beginPath(); g.ellipse(150, 173 - b, 2.4, 6, .5, 0, 7); g.fill(); g.fillStyle = '#d63a2f'; g.beginPath(); g.arc(154.4, 163 - b, 3.6, 0, 7); g.fill(); g.fillStyle = '#ffcf5a'; g.beginPath(); g.moveTo(157, 161.6 - b); g.quadraticCurveTo(162, 163 - b, 158, 167 - b); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(155.4, 162 - b, 1.1, 0, 7); g.fill(); }
-  if (n >= 14){ const x = 74 + Math.sin(t * .00022) * 8; g.fillStyle = '#5b8f5a'; for (const s of [-1, 1]){ g.beginPath(); g.ellipse(x + s * 8, 250.5, 4, 1.8, s * .5, 0, 7); g.fill(); } g.beginPath(); g.arc(x + 11, 245.6, 3, 0, 7); g.fill(); g.fillStyle = '#7a5a30'; g.beginPath(); g.ellipse(x, 248, 9.4, 6, 0, Math.PI, 0); g.fill(); g.strokeStyle = '#b48d55'; g.lineWidth = .8; g.beginPath(); g.moveTo(x - 4, 243); g.lineTo(x - 3, 248); g.moveTo(x + 3, 242.6); g.lineTo(x + 3, 248); g.stroke(); }
-  if (n >= 16){ g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = .8; for (let i = 0; i < 4; i++){ const y = 122 + ((t * .03 + i * 14) % 52); g.beginPath(); g.moveTo(149.4 + i * 1.6, y); g.lineTo(149.4 + i * 1.6, y + 6); g.stroke(); } }
-  if (n >= 18){ const a = t * .0006; g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgba(255,240,190,.13)'; for (const s of [0, Math.PI]){ g.beginPath(); g.moveTo(373, 139.5); g.lineTo(373 + Math.cos(a + s) * 190, 139.5 + Math.sin(a + s) * 18 - 9); g.lineTo(373 + Math.cos(a + s) * 190, 139.5 + Math.sin(a + s) * 18 + 9); g.fill(); } g.globalCompositeOperation = 'source-over'; g.fillStyle = '#fff3c4'; g.fillRect(370, 137.6, 6, 3.6); }
-  if (n >= 19) isleFlame(148, 95, 22, t, 9);
-  if (n >= 20){ const x = 236 + Math.sin(t * .0002) * 6, y = 170; g.fillStyle = '#14222b'; g.beginPath(); g.moveTo(x - 27, y); g.lineTo(x + 30, y); g.lineTo(x + 22, y + 8.5); g.lineTo(x - 20, y + 8.5); g.fill(); g.fillStyle = '#e8e2d2'; g.fillRect(x - 14, y - 8, 28, 8); g.fillStyle = '#c8412c'; g.fillRect(x - 2, y - 16, 6, 8); g.fillStyle = '#ffd36b'; for (let i = 0; i < 6; i++) g.fillRect(x - 12 + i * 4.5, y - 5.4, 2.2, 2.4);
+  if (H[1]){ const big = H[7]; g.fillStyle = '#4a2f18'; g.save(); g.translate(196, 226); for (const a of [-.35, .35, 0]){ g.save(); g.rotate(a); g.fillRect(big ? -15 : -9, -2, big ? 30 : 18, 3.6); g.restore(); } g.restore(); isleFlame(196, 225, big ? 32 : 16, t, 4); }
+  if (H[5]){ const cx = 112 + Math.sin(t * .0004) * 14, k = Math.sin(t * .02) * 1.2 * (Math.abs(Math.cos(t * .0004)) > .2 ? 1 : 0); g.strokeStyle = '#c8412c'; g.lineWidth = 1.3; g.beginPath(); for (const s of [-1, 1]) for (let i = 0; i < 3; i++){ g.moveTo(cx + s * 5, 239); g.lineTo(cx + s * (9 + i), 242.5 + (i % 2 ? k : -k)); } g.moveTo(cx - 5, 236); g.lineTo(cx - 9, 231); g.moveTo(cx + 5, 236); g.lineTo(cx + 9, 231); g.stroke(); g.fillStyle = '#e8553a'; g.beginPath(); g.ellipse(cx, 238, 7, 4.4, 0, 0, 7); g.fill(); g.beginPath(); g.arc(cx - 10, 230, 2.6, 0, 7); g.arc(cx + 10, 230, 2.6, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(cx - 2, 233.4, 1.3, 0, 7); g.arc(cx + 2, 233.4, 1.3, 0, 7); g.fill(); }
+  if (H[9]){ g.strokeStyle = 'rgba(30,20,10,.7)'; g.lineWidth = 1; g.beginPath(); g.moveTo(82, 142); g.quadraticCurveTo(176, 178, 270, 134); g.stroke(); for (let i = 1; i < 8; i++){ const u = i / 8, x = (1-u)*(1-u)*82 + 2*(1-u)*u*176 + u*u*270, y = (1-u)*(1-u)*142 + 2*(1-u)*u*178 + u*u*134 + 4 + Math.sin(t * .0015 + i) * .8, c = ['#ff7a4a', '#ffd04a', '#6fd3b0', '#ff8fb0'][i % 4]; g.globalAlpha = .35; g.fillStyle = c; g.beginPath(); g.arc(x, y, 7.5, 0, 7); g.fill(); g.globalAlpha = 1; g.beginPath(); g.ellipse(x, y, 3, 3.8, 0, 0, 7); g.fill(); } }
+  if (H[11]){ const b = Math.sin(t * .004) > .7 ? 1 : 0; g.fillStyle = '#d63a2f'; g.beginPath(); g.ellipse(152, 170 - b, 4.2, 6.6, .3, 0, 7); g.fill(); g.fillStyle = '#2f8fd8'; g.beginPath(); g.ellipse(150, 173 - b, 2.4, 6, .5, 0, 7); g.fill(); g.fillStyle = '#d63a2f'; g.beginPath(); g.arc(154.4, 163 - b, 3.6, 0, 7); g.fill(); g.fillStyle = '#ffcf5a'; g.beginPath(); g.moveTo(157, 161.6 - b); g.quadraticCurveTo(162, 163 - b, 158, 167 - b); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(155.4, 162 - b, 1.1, 0, 7); g.fill(); }
+  if (H[14]){ const x = 74 + Math.sin(t * .00022) * 8; g.fillStyle = '#5b8f5a'; for (const s of [-1, 1]){ g.beginPath(); g.ellipse(x + s * 8, 250.5, 4, 1.8, s * .5, 0, 7); g.fill(); } g.beginPath(); g.arc(x + 11, 245.6, 3, 0, 7); g.fill(); g.fillStyle = '#7a5a30'; g.beginPath(); g.ellipse(x, 248, 9.4, 6, 0, Math.PI, 0); g.fill(); g.strokeStyle = '#b48d55'; g.lineWidth = .8; g.beginPath(); g.moveTo(x - 4, 243); g.lineTo(x - 3, 248); g.moveTo(x + 3, 242.6); g.lineTo(x + 3, 248); g.stroke(); }
+  if (H[16]){ g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = .8; for (let i = 0; i < 4; i++){ const y = 122 + ((t * .03 + i * 14) % 52); g.beginPath(); g.moveTo(149.4 + i * 1.6, y); g.lineTo(149.4 + i * 1.6, y + 6); g.stroke(); } }
+  if (H[18]){ const a = t * .0006; g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgba(255,240,190,.13)'; for (const s of [0, Math.PI]){ g.beginPath(); g.moveTo(373, 139.5); g.lineTo(373 + Math.cos(a + s) * 190, 139.5 + Math.sin(a + s) * 18 - 9); g.lineTo(373 + Math.cos(a + s) * 190, 139.5 + Math.sin(a + s) * 18 + 9); g.fill(); } g.globalCompositeOperation = 'source-over'; g.fillStyle = '#fff3c4'; g.fillRect(370, 137.6, 6, 3.6); }
+  if (H[19]) isleFlame(148, 95, 22, t, 9);
+  if (H[20]){ const x = 236 + Math.sin(t * .0002) * 6, y = 170; g.fillStyle = '#14222b'; g.beginPath(); g.moveTo(x - 27, y); g.lineTo(x + 30, y); g.lineTo(x + 22, y + 8.5); g.lineTo(x - 20, y + 8.5); g.fill(); g.fillStyle = '#e8e2d2'; g.fillRect(x - 14, y - 8, 28, 8); g.fillStyle = '#c8412c'; g.fillRect(x - 2, y - 16, 6, 8); g.fillStyle = '#ffd36b'; for (let i = 0; i < 6; i++) g.fillRect(x - 12 + i * 4.5, y - 5.4, 2.2, 2.4);
     if (!reduced){ const T = now / 1500, k = Math.floor(T), u = T - k, R = rng(k + 5), fx0 = 60 + R() * 270, fy = 34 + R() * 46, col = ['#ff8a5a', '#ffd04a', '#7fe0c0', '#ff9ec0'][k % 4]; g.globalAlpha = Math.max(0, 1 - u) * .9; g.fillStyle = col; for (let i = 0; i < 22; i++){ const a = i / 22 * 6.283, q = 30 * (1 - Math.pow(1 - u, 3)) * (.75 + .25 * (i % 2)); g.beginPath(); g.arc(fx0 + Math.cos(a) * q, fy + Math.sin(a) * q + u * u * 9, 1.4, 0, 7); g.fill(); } g.globalAlpha = 1; } }
 }
 
