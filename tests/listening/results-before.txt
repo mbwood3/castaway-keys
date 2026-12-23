@@ -1,0 +1,10 @@
+before.html  seeds 7,21,99  (17.2 min of audio each, detector uses 3.49% of real time here)
+Every key, played softly              95.9   heard 96.9%  exact key 96.5%  extra 9/183  delay 57/59 ms  timing 3±2 ms  {"tine":94.4,"fm":96.7,"grand":95.2}
+Every key, played loudly              97.2   heard 97.3%  exact key 95.3%  extra 5/183  delay 57/59 ms  timing 3±2 ms  {"tine":98.3,"fm":95.2,"grand":96.7}
+Fast repeated notes                   98.0   heard 96.1%  exact key 89.7%  extra 0/576  delay 60/69 ms  timing 7±6 ms  {"tine":99.5,"fm":98.4,"grand":97.9}
+Quick runs                            79.1   heard 75.4%  exact key 69.8%  extra 126/828  delay 68/129 ms  timing 12±28 ms  {"tine":76.3,"fm":76.5,"grand":82.2}
+Held notes ringing under new ones     59.7   heard 58.0%  exact key 49.5%  extra 100/276  delay 64/86 ms  timing 11±12 ms  {"tine":58.2,"fm":61.5,"grand":56.3}
+Playing with talking or TV on         81.0   heard 96.3%  exact key 92.3%  extra 63/152  delay 63/76 ms  timing 9±8 ms  {"tine":65.4,"fm":87.1,"grand":86}
+Talking or TV, nobody playing          0.1   214.1 false notes a minute
+Right octave                          94.7   heard 94.6%  exact key 91.7%  extra 4/519  delay 60/68 ms  timing 7±5 ms  {"tine":95,"fm":97,"grand":98}
+Toy piano                             41.7   heard 44.2%  exact key 44.2%  extra 35/52  delay 58/60 ms  timing 4±2 ms  {"toy":33.3}
